@@ -211,6 +211,44 @@ void main() {
         totalQuestions: 3,
       );
       expect(state.overallQuizAccuracy, 1.0);
+
+      // Update both name & email and verify password still works after restart
+      final profileErr = await state.updateProfile(
+        newName: 'Kavya Sharma',
+        newEmail: 'kavya.new@kadhora.in',
+      );
+      expect(profileErr, isNull);
+      await state.setLanguage('ml');
+      await state.setThemeMode(ThemeMode.dark);
+      await state.setFontScale(1.2);
+      await state.toggleBookmark('the-clever-rabbit');
+
+      // Simulated cold restart
+      final restarted = AppState(
+        storage: StorageService(prefs),
+        auth: AuthService(prefs),
+      );
+      expect(restarted.currentUser?.name, 'Kavya Sharma');
+      expect(restarted.currentUser?.email, 'kavya.new@kadhora.in');
+      expect(restarted.languageCode, 'ml');
+      expect(restarted.themeMode, ThemeMode.dark);
+      expect(restarted.fontScale, closeTo(1.2, 0.001));
+      expect(restarted.isBookmarked('the-clever-rabbit'), isTrue);
+      expect(restarted.quizResultFor('the-clever-rabbit')?.bestScore, 3);
+
+      // Logout clears session across cold restart, login works with new email
+      await restarted.signOut();
+      final afterLogout = AppState(
+        storage: StorageService(prefs),
+        auth: AuthService(prefs),
+      );
+      expect(afterLogout.isAuthenticated, isFalse);
+      final signedBackIn = await afterLogout.signIn(
+        email: 'kavya.new@kadhora.in',
+        password: 'password123',
+        rememberSession: true,
+      );
+      expect(signedBackIn, isTrue);
     });
   });
 

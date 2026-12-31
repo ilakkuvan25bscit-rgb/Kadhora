@@ -162,6 +162,40 @@ class AppState extends ChangeNotifier {
   int get bundledIllustrationCount =>
       allStories.where((s) => s.imageAsset != null).length;
 
+  Future<String?> updateProfile({
+    required String newName,
+    required String newEmail,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return 'Please sign in first.';
+    try {
+      if (_auth != null) {
+        _currentUser = await _auth.updateProfile(
+          currentUser: user,
+          newName: newName,
+          newEmail: newEmail,
+        );
+      } else {
+        final nameErr = AuthService.validateName(newName);
+        if (nameErr != null) throw AuthException(nameErr);
+        final emailErr = AuthService.validateEmail(newEmail);
+        if (emailErr != null) throw AuthException(emailErr);
+        _currentUser = AuthUser(
+          id: user.id,
+          name: newName.trim(),
+          email: newEmail.trim().toLowerCase(),
+          createdAt: user.createdAt,
+        );
+      }
+      notifyListeners();
+      return null;
+    } on AuthException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Could not update profile details. Please try again.';
+    }
+  }
+
   Future<String?> updateDisplayName(String newName) async {
     final user = _currentUser;
     if (user == null) return 'Please sign in first.';

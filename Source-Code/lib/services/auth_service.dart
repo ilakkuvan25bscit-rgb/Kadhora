@@ -156,8 +156,9 @@ class AuthService {
       );
     }
 
+    final salt = record['salt'] as String? ?? normalizedEmail;
     final expectedHash = record['passwordHash'] as String? ?? '';
-    final actualHash = _hashPassword(normalizedEmail, password);
+    final actualHash = _hashPassword(salt, password);
     if (expectedHash != actualHash) {
       throw const AuthException('Incorrect password. Please try again.');
     }
@@ -185,7 +186,9 @@ class AuthService {
       );
     }
 
-    record['passwordHash'] = _hashPassword(normalizedEmail, newPassword);
+    final salt = record['salt'] as String? ?? normalizedEmail;
+    record['salt'] = salt;
+    record['passwordHash'] = _hashPassword(salt, newPassword);
     accounts[normalizedEmail] = record;
     await _saveAccounts(accounts);
   }
@@ -197,6 +200,52 @@ class AuthService {
     } else {
       await _prefs.remove(AppConstants.keyActiveUser);
     }
+  }
+
+  Future<AuthUser> updateProfile({
+    required AuthUser currentUser,
+    required String newName,
+    required String newEmail,
+  }) async {
+    final nameErr = validateName(newName);
+    if (nameErr != null) throw AuthException(nameErr);
+    final emailErr = validateEmail(newEmail);
+    if (emailErr != null) throw AuthException(emailErr);
+
+    final trimmedName = newName.trim();
+    final normalizedEmail = newEmail.trim().toLowerCase();
+    final accounts = _loadAccounts();
+
+    if (normalizedEmail != currentUser.email &&
+        accounts.containsKey(normalizedEmail)) {
+      throw const AuthException(
+        'Another account is already registered with that email address.',
+      );
+    }
+
+    final updated = AuthUser(
+      id: currentUser.id,
+      name: trimmedName,
+      email: normalizedEmail,
+      createdAt: currentUser.createdAt,
+    );
+
+    final existing = accounts.remove(currentUser.email);
+    if (existing != null) {
+      existing['salt'] = existing['salt'] as String? ?? currentUser.email;
+      existing['name'] = trimmedName;
+      existing['email'] = normalizedEmail;
+      accounts[normalizedEmail] = existing;
+      await _saveAccounts(accounts);
+    }
+
+    if (loadRememberSession()) {
+      await _prefs.setString(
+        AppConstants.keyActiveUser,
+        jsonEncode(updated.toJson()),
+      );
+    }
+    return updated;
   }
 
   Future<AuthUser> updateDisplayName({

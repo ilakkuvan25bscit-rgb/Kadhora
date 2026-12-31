@@ -64,29 +64,52 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _editDisplayName(BuildContext context) async {
+  String _readerRank(int completedCount) {
+    if (completedCount >= 20) return 'Heritage Scholar';
+    if (completedCount >= 10) return 'Story Keeper';
+    if (completedCount >= 3) return 'Curious Reader';
+    return 'New Storyteller';
+  }
+
+  Future<void> _editProfile(BuildContext context) async {
     final state = AppStateScope.of(context);
     final current = state.currentUser;
     if (current == null) return;
 
-    final controller = TextEditingController(text: current.name);
+    final nameController = TextEditingController(text: current.name);
+    final emailController = TextEditingController(text: current.email);
     final formKey = GlobalKey<FormState>();
 
-    final newName = await showDialog<String>(
+    final result = await showDialog<(String, String)>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit display name'),
+        title: const Text('Edit profile'),
         content: Form(
           key: formKey,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            validator: (value) => AuthService.validateName(value ?? ''),
-            decoration: const InputDecoration(
-              labelText: 'Display name',
-              prefixIcon: Icon(Icons.person_outline_rounded),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                validator: (value) => AuthService.validateName(value ?? ''),
+                decoration: const InputDecoration(
+                  labelText: 'Display name',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) => AuthService.validateEmail(value ?? ''),
+                decoration: const InputDecoration(
+                  labelText: 'Email address',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
@@ -97,7 +120,9 @@ class SettingsScreen extends StatelessWidget {
           FilledButton(
             onPressed: () {
               if (formKey.currentState!.validate()) {
-                Navigator.of(dialogContext).pop(controller.text.trim());
+                Navigator.of(dialogContext).pop(
+                  (nameController.text.trim(), emailController.text.trim()),
+                );
               }
             },
             child: const Text('Save'),
@@ -106,13 +131,17 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
 
-    controller.dispose();
-    if (newName == null || !context.mounted) return;
-    final err = await state.updateDisplayName(newName);
+    nameController.dispose();
+    emailController.dispose();
+    if (result == null || !context.mounted) return;
+    final err = await state.updateProfile(
+      newName: result.$1,
+      newEmail: result.$2,
+    );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(err ?? 'Display name updated to $newName'),
+        content: Text(err ?? 'Profile updated for ${result.$1}'),
       ),
     );
   }
@@ -186,24 +215,30 @@ class SettingsScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
+                    width: 66,
+                    height: 66,
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? KadhoraColors.darkSurface
-                          : KadhoraColors.parchment,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: KadhoraColors.marigoldGold,
                         width: 1.8,
                       ),
                     ),
-                    child: Text(
-                      avatarChar,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: primaryAccent,
-                        fontSize: 26,
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? KadhoraColors.darkSurface
+                            : KadhoraColors.parchment,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        avatarChar,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: primaryAccent,
+                          fontSize: 25,
+                        ),
                       ),
                     ),
                   ),
@@ -229,35 +264,61 @@ class SettingsScreen extends StatelessWidget {
                             color: muted,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? KadhoraColors.darkSurface
-                                : KadhoraColors.parchment,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Text(
-                            '${state.activeLanguage.nativeName} · ${state.activeLanguage.name}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: primaryAccent,
-                              fontWeight: FontWeight.w700,
+                        const SizedBox(height: 7),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? KadhoraColors.darkSurface
+                                    : KadhoraColors.parchment,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Text(
+                                _readerRank(state.completedIds.length),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: KadhoraColors.terracottaOchre,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? KadhoraColors.darkSurface
+                                    : KadhoraColors.parchment,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Text(
+                                state.activeLanguage.nativeName,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: primaryAccent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                   if (user != null)
-                    IconButton(
-                      tooltip: 'Edit display name',
-                      onPressed: () => _editDisplayName(context),
-                      icon: const Icon(Icons.edit_outlined),
+                    IconButton.outlined(
+                      tooltip: 'Edit profile',
+                      onPressed: () => _editProfile(context),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
                     ),
                 ],
               ),
@@ -272,40 +333,85 @@ class SettingsScreen extends StatelessWidget {
           ),
           framedCard(
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _StatCell(
-                      label: 'Completed',
-                      value:
-                          '${state.completedIds.length}/${state.allStories.length}',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${state.completedIds.length} of ${state.allStories.length} folk tales explored',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: isDark
+                                ? KadhoraColors.darkText
+                                : KadhoraColors.inkEspresso,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        Formatters.progressPercent(
+                          state.allStories.isEmpty
+                              ? 0.0
+                              : state.completedIds.length /
+                                  state.allStories.length,
+                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: primaryAccent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: state.allStories.isEmpty
+                          ? 0.0
+                          : (state.completedIds.length /
+                                  state.allStories.length)
+                              .clamp(0.0, 1.0),
+                      minHeight: 6,
                     ),
                   ),
-                  Container(width: 1, height: 34, color: borderColor),
-                  Expanded(
-                    child: _StatCell(
-                      label: 'Saved',
-                      value: '${state.bookmarks.length}',
-                    ),
-                  ),
-                  Container(width: 1, height: 34, color: borderColor),
-                  Expanded(
-                    child: _StatCell(
-                      label: 'Quizzes',
-                      value: '${state.quizzesCompletedCount}',
-                    ),
-                  ),
-                  Container(width: 1, height: 34, color: borderColor),
-                  Expanded(
-                    child: _StatCell(
-                      label: 'Quiz Score',
-                      value: state.quizzesCompletedCount == 0
-                          ? '—'
-                          : Formatters.progressPercent(
-                              state.overallQuizAccuracy,
-                            ),
-                    ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StatCell(
+                          label: 'Completed',
+                          value:
+                              '${state.completedIds.length}/${state.allStories.length}',
+                        ),
+                      ),
+                      Container(width: 1, height: 34, color: borderColor),
+                      Expanded(
+                        child: _StatCell(
+                          label: 'Saved',
+                          value: '${state.bookmarks.length}',
+                        ),
+                      ),
+                      Container(width: 1, height: 34, color: borderColor),
+                      Expanded(
+                        child: _StatCell(
+                          label: 'Quizzes',
+                          value: '${state.quizzesCompletedCount}',
+                        ),
+                      ),
+                      Container(width: 1, height: 34, color: borderColor),
+                      Expanded(
+                        child: _StatCell(
+                          label: 'Quiz Score',
+                          value: state.quizzesCompletedCount == 0
+                              ? '—'
+                              : Formatters.progressPercent(
+                                  state.overallQuizAccuracy,
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
