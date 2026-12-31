@@ -11,12 +11,46 @@ import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
 import 'package:kadhora/models/story_collection.dart';
 import 'package:kadhora/providers/app_state.dart';
+import 'package:kadhora/routes/app_routes.dart';
 import 'package:kadhora/services/auth_service.dart';
 import 'package:kadhora/services/storage_service.dart';
 import 'package:kadhora/theme/app_theme.dart';
 
 void main() {
   group('KADHORA catalog & languages', () {
+    test('AppRoutes resolves valid routes and safely ignores unknown routes',
+        () {
+      final story = StoriesData.all.first;
+      expect(
+        AppRoutes.onGenerateRoute(
+          RouteSettings(name: AppRoutes.storyReader, arguments: story),
+        ),
+        isNotNull,
+      );
+      expect(
+        AppRoutes.onGenerateRoute(
+          const RouteSettings(name: AppRoutes.collections),
+        ),
+        isNotNull,
+      );
+      expect(
+        AppRoutes.onGenerateRoute(
+          RouteSettings(name: AppRoutes.quiz, arguments: story),
+        ),
+        isNotNull,
+      );
+      expect(
+        AppRoutes.onGenerateRoute(
+          const RouteSettings(name: AppRoutes.storyReader),
+        ),
+        isNull,
+      );
+      expect(
+        AppRoutes.onGenerateRoute(const RouteSettings(name: '/unknown')),
+        isNull,
+      );
+    });
+
     test('all 6 collections partition 30 stories with unique covers and metadata',
         () {
       expect(StoryCollection.all.length, 6);
