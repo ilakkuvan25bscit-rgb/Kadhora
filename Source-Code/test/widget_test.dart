@@ -122,6 +122,41 @@ void main() {
       expect(state.filteredStories.length, 30);
     });
 
+    test('relevance-ranked multi-token and native-script search works', () {
+      final state = AppState();
+
+      // Multi-token search
+      state.setSearchQuery('rabbit lion');
+      expect(state.filteredStories, isNotEmpty);
+      expect(state.filteredStories.first.id, 'the-clever-rabbit');
+
+      // Native-script Tamil search
+      state.setSearchQuery('புண்யகோடி');
+      expect(state.filteredStories.length, 1);
+      expect(state.filteredStories.first.id, 'punyakoti-the-truthful-cow');
+
+      // Native-script Hindi search
+      state.setSearchQuery('बीरबल');
+      expect(state.filteredStories, isNotEmpty);
+      expect(
+        state.filteredStories.any((s) => s.id == 'birbal-khichdi'),
+        isTrue,
+      );
+
+      // Language name search
+      state.setSearchQuery('Malayalam');
+      expect(
+        state.filteredStories.any((s) => s.id == 'mahabali-and-onam'),
+        isTrue,
+      );
+
+      // Empty result and recovery
+      state.setSearchQuery('zzzznonexistentterm');
+      expect(state.filteredStories, isEmpty);
+      state.clearFilters();
+      expect(state.filteredStories.length, 30);
+    });
+
     test('AppState filters, bookmarks, and tracks completion', () async {
       final state = AppState();
       expect(state.filteredStories.length, 30);
