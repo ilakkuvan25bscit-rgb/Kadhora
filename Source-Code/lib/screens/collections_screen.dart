@@ -26,8 +26,12 @@ class CollectionsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(state.strings.collections, style: theme.textTheme.titleLarge),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
         children: [
           Text(
             'Explore ${StoryCollection.all.length} curated Indian folk traditions spanning ${state.allStories.length} timeless stories.',
@@ -177,6 +181,8 @@ class CollectionsScreen extends StatelessWidget {
           ],
         ],
       ),
+    ),
+  ),
     );
   }
 }

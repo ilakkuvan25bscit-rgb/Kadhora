@@ -70,27 +70,34 @@ class StoryCard extends StatelessWidget {
                         borderRadius: BorderRadius.zero,
                       ),
                       Positioned(
-                        right: 8,
-                        top: 8,
-                        child: Material(
-                          color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.94),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: onToggleBookmark,
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Icon(
-                                  isBookmarked
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  key: ValueKey(isBookmarked),
-                                  size: 18,
-                                  color: isBookmarked
-                                      ? KadhoraColors.templeCrimson
-                                      : KadhoraColors.inkEspresso,
+                        right: 6,
+                        top: 6,
+                        child: Semantics(
+                          button: true,
+                          label: isBookmarked
+                              ? 'Remove bookmark for $title'
+                              : 'Bookmark $title',
+                          child: Material(
+                            color: KadhoraColors.ivoryCanvas
+                                .withValues(alpha: 0.94),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: onToggleBookmark,
+                              child: Padding(
+                                padding: const EdgeInsets.all(9),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 220),
+                                  child: Icon(
+                                    isBookmarked
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_border_rounded,
+                                    key: ValueKey(isBookmarked),
+                                    size: 18,
+                                    color: isBookmarked
+                                        ? KadhoraColors.templeCrimson
+                                        : KadhoraColors.inkEspresso,
+                                  ),
                                 ),
                               ),
                             ),
@@ -224,20 +231,26 @@ class StoryCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: onToggleBookmark,
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Icon(
-                                  isBookmarked
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  key: ValueKey(isBookmarked),
-                                  color: isBookmarked ? primaryAccent : muted,
-                                  size: 20,
+                          Semantics(
+                            button: true,
+                            label: isBookmarked
+                                ? 'Remove bookmark for $title'
+                                : 'Bookmark $title',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: onToggleBookmark,
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 220),
+                                  child: Icon(
+                                    isBookmarked
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_border_rounded,
+                                    key: ValueKey(isBookmarked),
+                                    color: isBookmarked ? primaryAccent : muted,
+                                    size: 20,
+                                  ),
                                 ),
                               ),
                             ),

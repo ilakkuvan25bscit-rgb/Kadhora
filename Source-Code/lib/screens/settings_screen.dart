@@ -205,8 +205,12 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(strings.navSettings, style: theme.textTheme.titleLarge),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 38),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 38),
         children: [
           // Reader Profile Header Card
           framedCard(
@@ -639,6 +643,8 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  ),
     );
   }
 }
