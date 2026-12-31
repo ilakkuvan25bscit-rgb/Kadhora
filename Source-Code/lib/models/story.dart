@@ -47,6 +47,7 @@ class Story {
     required this.accentColor,
     required this.secondaryColor,
     required this.icon,
+    this.imageAsset,
     this.isFeatured = false,
     this.localizations = const {},
   });
@@ -69,6 +70,7 @@ class Story {
   final Color accentColor;
   final Color secondaryColor;
   final IconData icon;
+  final String? imageAsset;
   final bool isFeatured;
   final Map<String, LocalizedStoryText> localizations;
 

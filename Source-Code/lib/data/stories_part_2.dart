@@ -22,6 +22,7 @@ const List<Story> storiesPart2 = [
     accentColor: Color(0xFF0F766E),
     secondaryColor: Color(0xFF2DD4BF),
     icon: Icons.straighten_outlined,
+    imageAsset: 'assets/images/stories/birbal-draws-a-line.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'बीरबल की छोटी रेखा',
@@ -60,6 +61,7 @@ const List<Story> storiesPart2 = [
     accentColor: Color(0xFF334155),
     secondaryColor: Color(0xFF64748B),
     icon: Icons.psychology_outlined,
+    imageAsset: 'assets/images/stories/birbal-and-the-crows.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'आगरा में कौवे कितने?',
@@ -93,6 +95,7 @@ const List<Story> storiesPart2 = [
     accentColor: Color(0xFF9F1239),
     secondaryColor: Color(0xFFE11D48),
     icon: Icons.balance_outlined,
+    imageAsset: 'assets/images/stories/mariyada-raman-pot-of-gold.jpg',
     isFeatured: true,
     localizations: {
       'ta': LocalizedStoryText(

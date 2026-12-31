@@ -22,6 +22,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFFB45309),
     secondaryColor: Color(0xFFD97706),
     icon: Icons.pets_outlined,
+    imageAsset: 'assets/images/stories/the-clever-rabbit.jpg',
     isFeatured: true,
     localizations: {
       'hi': LocalizedStoryText(
@@ -66,6 +67,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF0F766E),
     secondaryColor: Color(0xFF14B8A6),
     icon: Icons.water_outlined,
+    imageAsset: 'assets/images/stories/the-monkey-and-the-crocodile.jpg',
     isFeatured: true,
     localizations: {
       'hi': LocalizedStoryText(
@@ -110,6 +112,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF4338CA),
     secondaryColor: Color(0xFF6366F1),
     icon: Icons.diversity_3_outlined,
+    imageAsset: 'assets/images/stories/the-four-friends.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'चार सच्चे मित्र',
@@ -148,6 +151,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF1D4ED8),
     secondaryColor: Color(0xFF3B82F6),
     icon: Icons.auto_awesome_outlined,
+    imageAsset: 'assets/images/stories/the-blue-jackal.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'नीला सियार',
@@ -186,6 +190,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF0369A1),
     secondaryColor: Color(0xFF38BDF8),
     icon: Icons.cloud_outlined,
+    imageAsset: 'assets/images/stories/the-talkative-tortoise.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'बातूनी कछुआ',
@@ -224,6 +229,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF9333EA),
     secondaryColor: Color(0xFFA855F7),
     icon: Icons.visibility_outlined,
+    imageAsset: 'assets/images/stories/the-brahmin-and-the-crooks.jpg',
     localizations: {
       'hi': LocalizedStoryText(
         title: 'ब्राह्मण और तीन ठग',
@@ -257,6 +263,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFFC2410C),
     secondaryColor: Color(0xFFFB923C),
     icon: Icons.sentiment_very_satisfied_outlined,
+    imageAsset: 'assets/images/stories/tenali-raman-and-the-cats.jpg',
     isFeatured: true,
     localizations: {
       'te': LocalizedStoryText(
@@ -296,6 +303,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF047857),
     secondaryColor: Color(0xFF10B981),
     icon: Icons.yard_outlined,
+    imageAsset: 'assets/images/stories/tenali-and-the-thieves.jpg',
     localizations: {
       'te': LocalizedStoryText(
         title: 'తెనాలి రామ మరియు బావిలోని నిధి',
@@ -334,6 +342,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFF7E22CE),
     secondaryColor: Color(0xFFC084FC),
     icon: Icons.eco_outlined,
+    imageAsset: 'assets/images/stories/tenali-and-the-magic-brinjals.jpg',
     localizations: {
       'te': LocalizedStoryText(
         title: 'తెనాలి రామ మరియు వంకాయలు',
@@ -367,6 +376,7 @@ const List<Story> storiesPart1 = [
     accentColor: Color(0xFFD97706),
     secondaryColor: Color(0xFFF59E0B),
     icon: Icons.local_fire_department_outlined,
+    imageAsset: 'assets/images/stories/birbal-khichdi.jpg',
     isFeatured: true,
     localizations: {
       'hi': LocalizedStoryText(

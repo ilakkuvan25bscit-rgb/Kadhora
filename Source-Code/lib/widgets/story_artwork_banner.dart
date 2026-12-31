@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
 
-/// Curated editorial artwork panel using restrained heritage tones and subtle
-/// geometric linework rather than heavy multi-color gradients.
+/// Displays each story's bespoke hand-painted storybook illustration when
+/// bundled, and falls back gracefully to the framed heritage mandala artwork.
 class StoryArtworkBanner extends StatelessWidget {
   const StoryArtworkBanner({
     super.key,
@@ -28,64 +28,83 @@ class StoryArtworkBanner extends StatelessWidget {
   ];
 
   Color _heritageTone(Story story) {
-    final index = story.id.codeUnits.fold<int>(0, (a, b) => a + b) %
-        _surfaceCycle.length;
+    final index =
+        story.id.codeUnits.fold<int>(0, (a, b) => a + b) % _surfaceCycle.length;
     return _surfaceCycle[index];
+  }
+
+  Widget _buildMandalaFallback() {
+    final baseTone = _heritageTone(story);
+    final isLarge = height >= 160;
+    return ColoredBox(
+      color: baseTone,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(
+            painter: _HeritageArchPainter(
+              strokeColor: KadhoraColors.ivoryCanvas.withValues(alpha: 0.14),
+              goldColor: KadhoraColors.marigoldGold.withValues(alpha: 0.28),
+            ),
+          ),
+          Center(
+            child: Container(
+              width: isLarge ? 74 : (height <= 80 ? 40 : 48),
+              height: isLarge ? 74 : (height <= 80 ? 40 : 48),
+              decoration: BoxDecoration(
+                color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: KadhoraColors.marigoldGold.withValues(alpha: 0.55),
+                  width: 1.2,
+                ),
+              ),
+              child: Icon(
+                story.icon,
+                color: KadhoraColors.ivoryCanvas,
+                size: isLarge ? 36 : (height <= 80 ? 20 : 24),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final baseTone = _heritageTone(story);
-    final isLarge = height >= 160;
-
+    final asset = story.imageAsset;
     return ClipRRect(
       borderRadius: borderRadius,
       child: Container(
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: baseTone,
           border: Border.all(
-            color: KadhoraColors.marigoldGold.withValues(alpha: 0.25),
-            width: 1,
+            color: KadhoraColors.borderParchment.withValues(alpha: 0.7),
+            width: 0.8,
           ),
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Subtle architectural mandala rings (low-contrast linework)
-            CustomPaint(
-              painter: _HeritageArchPainter(
-                strokeColor: KadhoraColors.ivoryCanvas.withValues(alpha: 0.14),
-                goldColor: KadhoraColors.marigoldGold.withValues(alpha: 0.28),
-              ),
-            ),
-            // Centered framed emblem
-            Center(
-              child: Container(
-                width: isLarge ? 74 : (height <= 80 ? 40 : 48),
-                height: isLarge ? 74 : (height <= 80 ? 40 : 48),
-                decoration: BoxDecoration(
-                  color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: KadhoraColors.marigoldGold.withValues(alpha: 0.55),
-                    width: 1.2,
-                  ),
-                ),
-                child: Icon(
-                  story.icon,
-                  color: KadhoraColors.ivoryCanvas,
-                  size: isLarge ? 36 : (height <= 80 ? 20 : 24),
-                ),
-              ),
-            ),
+            if (asset != null)
+              Image.asset(
+                asset,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                semanticLabel: story.title,
+                errorBuilder: (_, _, _) => _buildMandalaFallback(),
+              )
+            else
+              _buildMandalaFallback(),
             if (showRegionBadge)
               Positioned(
                 left: 12,
                 top: 12,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(20),

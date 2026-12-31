@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +42,18 @@ void main() {
       expect(KadhoraColors.mutedTaupe.toARGB32(), 0xFF81766A);
       expect(KadhoraColors.cardWhite.toARGB32(), 0xFFFFFFFF);
       expect(KadhoraColors.borderParchment.toARGB32(), 0xFFE9DFCF);
+    });
+
+    test('all mapped story illustrations are unique and load from assets', () async {
+      final mapped = StoriesData.all.where((s) => s.imageAsset != null).toList();
+      expect(mapped.length, 13);
+      final uniquePaths = mapped.map((s) => s.imageAsset!).toSet();
+      expect(uniquePaths.length, mapped.length);
+      for (final story in mapped) {
+        final data = await rootBundle.load(story.imageAsset!);
+        expect(data.lengthInBytes, greaterThan(1024),
+            reason: 'Expected valid image bytes for ${story.imageAsset}');
+      }
     });
 
     test('AppState filters, bookmarks, and tracks completion', () async {
