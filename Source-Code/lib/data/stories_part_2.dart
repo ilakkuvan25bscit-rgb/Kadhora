@@ -84,7 +84,7 @@ const List<Story> storiesPart2 = [
     state: 'Tamil Nadu',
     category: StoryCategory.regionalFolk,
     originLanguageCode: 'ta',
-    availableLanguageCodes: ['en', 'ta', 'ml', 'te'],
+    availableLanguageCodes: ['en', 'ta', 'ml', 'te', 'kn'],
     readingTimeMinutes: 4,
     ageGroup: 'All Ages',
     originEra: '17th Century CE',
@@ -108,6 +108,16 @@ const List<Story> storiesPart2 = [
         subtitle: 'സത്യസന്ധതയെ സംരക്ഷിച്ച വിധി.',
         moral: 'നീതി എപ്പോഴും സത്യത്തിന്റെ കൂടെയാണ്.',
       ),
+      'te': LocalizedStoryText(
+        title: 'మర్యాద రామన్న మరియు బంగారు కుండ',
+        subtitle: 'నిజాయితీని గౌరవించిన అద్భుత తీర్పు.',
+        moral: 'నిజమైన న్యాయం ఎప్పుడూ నిజాయితీ పక్షానే నిలుస్తుంది.',
+      ),
+      'kn': LocalizedStoryText(
+        title: 'ಮರ್ಯಾದೆ ರಾಮ ಮತ್ತು ಚಿನ್ನದ ಮಡಕೆ',
+        subtitle: 'ಪ್ರಾಮಾಣಿಕತೆಯನ್ನು ಎತ್ತಿಹಿಡಿದ ತೀರ್ಪು.',
+        moral: 'ನಿಜವಾದ ನ್ಯಾಯ ಯಾವಾಗಲೂ ಸತ್ಯದ ಪರವಾಗಿರುತ್ತದೆ.',
+      ),
     },
     paragraphs: [
       'A humble farmer purchased a patch of dry farmland from a wealthy landlord. On the very first morning of plowing, his wooden blade struck a clay pot overflowing with gleaming gold coins.',
@@ -124,7 +134,7 @@ const List<Story> storiesPart2 = [
     state: 'Tamil Nadu',
     category: StoryCategory.regionalFolk,
     originLanguageCode: 'ta',
-    availableLanguageCodes: ['en', 'ta', 'kn'],
+    availableLanguageCodes: ['en', 'ta', 'kn', 'hi'],
     readingTimeMinutes: 4,
     ageGroup: 'All Ages',
     originEra: 'Traditional Folklore',
@@ -140,6 +150,11 @@ const List<Story> storiesPart2 = [
         title: 'காஞ்சிபுரத்து நெசவாளர்',
         subtitle: 'பொறுமையும் உழைப்பும் நெய்த அழகிய பட்டு.',
         moral: 'உண்மையான கலை உழைப்பாலும் அடக்கத்தாலும் ஒளிர்கிறது.',
+      ),
+      'kn': LocalizedStoryText(
+        title: 'ಕಾಂಚಿಯ ಜಾಣ ನೇಕಾರ',
+        subtitle: 'ತಾಳ್ಮೆ ಮತ್ತು ಶ್ರಮದಿಂದ ನೇಯ್ದ ರೇಷ್ಮೆ.',
+        moral: 'ನಿಜವಾದ ಕಲೆ ವಿನಯ ಮತ್ತು ತಾಳ್ಮೆಯಿಂದ ಹೊಳೆಯುತ್ತದೆ.',
       ),
     },
     paragraphs: [
@@ -174,6 +189,11 @@ const List<Story> storiesPart2 = [
         subtitle: 'சிறுவனிடம் ஔவையார் கற்ற அடக்கத்தின் பாடம்.',
         moral: 'கற்றது கைமண் அளவு; எப்போதும் கற்றுக் கொண்டே இருப்போம்.',
       ),
+      'ml': LocalizedStoryText(
+        title: 'ഔവ്വയാറും ഞാവൽ മരവും',
+        subtitle: 'ഒരു ഇടയബാലൻ പകർന്നുനൽകിയ വിനയത്തിന്റെ പാഠം.',
+        moral: 'വിനയത്തോടെ എല്ലാവരിൽ നിന്നും പഠിക്കാൻ തയ്യാറാകുക.',
+      ),
     },
     paragraphs: [
       'Walking through the sun-warmed Tamil countryside, the celebrated poet Avvaiyar paused beneath a tall, shady jamun tree bursting with dark purple fruit. Tired from her journey, she felt a quiet wave of pride recalling all the verses and wisdom she had mastered.',
@@ -206,6 +226,11 @@ const List<Story> storiesPart2 = [
         title: 'विक्रम और बेताल: तीन प्रेमी',
         subtitle: 'त्याग और सच्चे प्रेम की अनोखी पहेली।',
         moral: 'निःस्वार्थ सेवा और धैर्य ही सबसे बड़ा प्रमाण है।',
+      ),
+      'mr': LocalizedStoryText(
+        title: 'विक्रम आणि वेताळ: तीन साधक',
+        subtitle: 'त्याग आणि निष्ठेची मध्यरात्रीची कोडेकथा.',
+        moral: 'निःस्वार्थ सेवा आणि संयम सर्वात मोठा गुण आहे.',
       ),
     },
     paragraphs: [
