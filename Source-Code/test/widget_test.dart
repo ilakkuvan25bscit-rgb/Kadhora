@@ -309,9 +309,25 @@ void main() {
       );
       expect(culturalFinder, findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.bookmark_border_rounded));
+      final relatedFinder = find.text('Related Stories');
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(relatedFinder, findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.bookmark_border_rounded),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.bookmark_rounded),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Switching language updates navigation labels', (tester) async {

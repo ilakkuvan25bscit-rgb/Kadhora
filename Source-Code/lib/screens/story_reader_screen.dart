@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../data/stories_data.dart';
 import '../models/app_language.dart';
 import '../models/story.dart';
+import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_state_scope.dart';
 import '../widgets/kadhora_ornament.dart';
+import '../widgets/section_header.dart';
 import '../widgets/story_artwork_banner.dart';
+import '../widgets/story_card.dart';
 
 class StoryReaderScreen extends StatefulWidget {
   const StoryReaderScreen({super.key, required this.story});
@@ -23,6 +27,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   bool _markedOpened = false;
   late String _activeLanguageCode;
   bool _languageInitialized = false;
+  double _liveProgress = 0.0;
 
   @override
   void didChangeDependencies() {
@@ -30,6 +35,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final state = AppStateScope.of(context);
     if (!_languageInitialized) {
       _activeLanguageCode = state.languageCode;
+      _liveProgress = state.progressFor(widget.story.id);
       _languageInitialized = true;
     }
     if (!_markedOpened) {
@@ -53,6 +59,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final maxExtent = _scrollController.position.maxScrollExtent;
     if (maxExtent <= 0) return;
     final fraction = (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
+    if ((fraction - _liveProgress).abs() >= 0.02) {
+      setState(() => _liveProgress = fraction);
+    }
     if (fraction > 0.25) {
       AppStateScope.of(context).updateReadingProgress(widget.story.id, fraction);
     }
@@ -63,6 +72,16 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  List<Story> _relatedStories(Story current) {
+    final others = StoriesData.all.where((s) => s.id != current.id);
+    final sameCategory = others.where((s) => s.category == current.category);
+    final sameRegion = others.where(
+      (s) => s.category != current.category && s.region == current.region,
+    );
+    final combined = <Story>[...sameCategory, ...sameRegion];
+    return combined.take(3).toList(growable: false);
   }
 
   void _showFontControls() {
@@ -76,6 +95,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final state = AppStateScope.of(context);
+            final percent = (state.fontScale * 100).round();
             return SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
@@ -83,33 +103,78 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      state.strings.settingsReaderText,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.strings.settingsReaderText,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        Text(
+                          '$percent%',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: KadhoraColors.terracottaOchre,
+                              ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Text('A', style: TextStyle(fontSize: 14)),
+                        IconButton.outlined(
+                          tooltip: 'Decrease text size',
+                          onPressed: state.fontScale <= AppConstants.minFontScale
+                              ? null
+                              : () async {
+                                  await state.setFontScale(state.fontScale - 0.1);
+                                  setModalState(() {});
+                                },
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                        ),
                         Expanded(
                           child: Slider(
                             value: state.fontScale,
                             min: AppConstants.minFontScale,
                             max: AppConstants.maxFontScale,
                             divisions: 6,
-                            label: '${(state.fontScale * 100).round()}%',
+                            label: '$percent%',
                             onChanged: (value) async {
                               await state.setFontScale(value);
                               setModalState(() {});
                             },
                           ),
                         ),
-                        const Text(
-                          'A',
-                          style: TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold),
+                        IconButton.outlined(
+                          tooltip: 'Increase text size',
+                          onPressed: state.fontScale >= AppConstants.maxFontScale
+                              ? null
+                              : () async {
+                                  await state.setFontScale(state.fontScale + 0.1);
+                                  setModalState(() {});
+                                },
+                          icon: const Icon(Icons.add_rounded, size: 18),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Sample: Ancient stories carry timeless wisdom across generations.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            fontSize: 15.5 * state.fontScale,
+                            height: 1.5,
+                          ),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () async {
+                          await state.setFontScale(AppConstants.defaultFontScale);
+                          setModalState(() {});
+                        },
+                        child: const Text('Reset to default'),
+                      ),
                     ),
                   ],
                 ),
@@ -139,6 +204,8 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final isCompleted = state.isCompleted(story.id);
     final originLang = AppLanguage.byCode(story.originLanguageCode);
     final bodySize = 17.0 * state.fontScale;
+    final displayProgress = isCompleted ? 1.0 : _liveProgress.clamp(0.0, 1.0);
+    final related = _relatedStories(story);
 
     return Scaffold(
       appBar: AppBar(
@@ -147,6 +214,18 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
           style: theme.textTheme.titleMedium?.copyWith(fontSize: 17),
         ),
         actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Text(
+                Formatters.progressPercent(displayProgress),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: primaryAccent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: strings.settingsReaderText,
             onPressed: _showFontControls,
@@ -167,10 +246,19 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             ),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(3),
+          child: LinearProgressIndicator(
+            value: displayProgress,
+            minHeight: 3,
+            backgroundColor: borderColor,
+            valueColor: AlwaysStoppedAnimation(primaryAccent),
+          ),
+        ),
       ),
       body: ListView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 44),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
@@ -179,13 +267,13 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             ),
             child: StoryArtworkBanner(
               story: story,
-              height: 196,
+              height: 204,
               borderRadius: BorderRadius.circular(24),
             ),
           ),
           const SizedBox(height: 20),
 
-          // Restrained heritage metadata tags
+          // Heritage metadata tags
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -203,6 +291,10 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 label: originLang.nativeName,
               ),
               _MetaBadge(label: story.originEra),
+              const _MetaBadge(
+                icon: Icons.offline_pin_outlined,
+                label: 'Available offline',
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -367,7 +459,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
 
           FilledButton.icon(
             onPressed: () => state.toggleCompleted(story.id),
@@ -384,6 +476,29 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
           ),
+
+          if (related.isNotEmpty) ...[
+            const KadhoraOrnamentDivider(
+              padding: EdgeInsets.symmetric(vertical: 22),
+            ),
+            const SectionHeader(
+              title: 'Related Stories',
+              padding: EdgeInsets.only(bottom: 12),
+            ),
+            for (final rel in related) ...[
+              StoryCard(
+                story: rel,
+                languageCode: state.languageCode,
+                isBookmarked: state.isBookmarked(rel.id),
+                isCompleted: state.isCompleted(rel.id),
+                progress: state.progressFor(rel.id),
+                onTap: () => Navigator.of(context)
+                    .pushReplacement(AppRoutes.openStory(rel)),
+                onToggleBookmark: () => state.toggleBookmark(rel.id),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
         ],
       ),
     );
