@@ -47,6 +47,8 @@ class AppState extends ChangeNotifier {
   int _selectedTabIndex = 0;
   String _searchQuery = '';
   StoryCategory? _selectedCategory;
+  DiscoveryTheme? _selectedTheme;
+  String _selectedRegion = 'all';
   String _filterLanguageCode = 'all';
 
   // Getters
@@ -66,7 +68,21 @@ class AppState extends ChangeNotifier {
   int get selectedTabIndex => _selectedTabIndex;
   String get searchQuery => _searchQuery;
   StoryCategory? get selectedCategory => _selectedCategory;
+  DiscoveryTheme? get selectedTheme => _selectedTheme;
+  String get selectedRegion => _selectedRegion;
   String get filterLanguageCode => _filterLanguageCode;
+
+  bool get hasActiveFilters =>
+      _searchQuery.trim().isNotEmpty ||
+      _selectedCategory != null ||
+      _selectedTheme != null ||
+      _selectedRegion != 'all' ||
+      _filterLanguageCode != 'all';
+
+  List<String> get availableRegions {
+    final regions = allStories.map((s) => s.region).toSet().toList()..sort();
+    return regions;
+  }
 
   List<Story> get allStories => StoriesData.all;
   List<Story> get featuredStories => StoriesData.featured;
@@ -89,6 +105,12 @@ class AppState extends ChangeNotifier {
     final query = _searchQuery.trim().toLowerCase();
     return allStories.where((story) {
       if (_selectedCategory != null && story.category != _selectedCategory) {
+        return false;
+      }
+      if (_selectedTheme != null && !_selectedTheme!.matches(story)) {
+        return false;
+      }
+      if (_selectedRegion != 'all' && story.region != _selectedRegion) {
         return false;
       }
       if (_filterLanguageCode != 'all' &&
@@ -157,6 +179,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setTheme(DiscoveryTheme? theme) {
+    if (_selectedTheme == theme) return;
+    _selectedTheme = theme;
+    notifyListeners();
+  }
+
+  void setRegion(String region) {
+    if (_selectedRegion == region) return;
+    _selectedRegion = region;
+    notifyListeners();
+  }
+
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
@@ -166,6 +200,8 @@ class AppState extends ChangeNotifier {
   void clearFilters() {
     _searchQuery = '';
     _selectedCategory = null;
+    _selectedTheme = null;
+    _selectedRegion = 'all';
     _filterLanguageCode = 'all';
     notifyListeners();
   }

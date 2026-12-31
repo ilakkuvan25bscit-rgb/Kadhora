@@ -13,6 +13,90 @@ enum StoryCategory {
   final String label;
 }
 
+enum DiscoveryTheme {
+  wisdomAndWit('Wisdom & Wit', Icons.lightbulb_outline_rounded),
+  natureAndAnimals('Nature & Animals', Icons.forest_outlined),
+  villageLife('Village Life', Icons.cottage_outlined),
+  kingsAndKingdoms('Kings & Kingdoms', Icons.castle_outlined),
+  folkLegends('Folk Legends', Icons.auto_awesome_outlined),
+  festivalsAndTraditions('Festivals & Traditions', Icons.festival_outlined),
+  moralStories('Moral Stories', Icons.balance_outlined),
+  historicalTales('Historical Tales', Icons.history_edu_outlined);
+
+  const DiscoveryTheme(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  bool matches(Story story) {
+    final text =
+        '${story.title} ${story.subtitle} ${story.moral} ${story.culturalNote} ${story.tags.join(' ')}'
+            .toLowerCase();
+    return switch (this) {
+      DiscoveryTheme.wisdomAndWit =>
+        story.category == StoryCategory.tenaliRama ||
+            story.category == StoryCategory.akbarBirbal ||
+            story.tags.any((t) =>
+                ['Wit', 'Wisdom', 'Humor', 'Riddle', 'Logic'].contains(t)),
+      DiscoveryTheme.natureAndAnimals =>
+        story.category == StoryCategory.panchatantra ||
+            story.category == StoryCategory.jataka ||
+            text.contains('river') ||
+            text.contains('forest') ||
+            text.contains('tree') ||
+            text.contains('cow'),
+      DiscoveryTheme.villageLife =>
+        text.contains('village') ||
+            text.contains('farmer') ||
+            text.contains('weaver') ||
+            text.contains('potter') ||
+            text.contains('boatman') ||
+            text.contains('shepherd') ||
+            text.contains('market'),
+      DiscoveryTheme.kingsAndKingdoms =>
+        story.category == StoryCategory.akbarBirbal ||
+            story.category == StoryCategory.tenaliRama ||
+            story.category == StoryCategory.vikramBetaal ||
+            text.contains('king') ||
+            text.contains('emperor') ||
+            text.contains('royal') ||
+            text.contains('court') ||
+            text.contains('palace'),
+      DiscoveryTheme.folkLegends =>
+        story.category == StoryCategory.regionalFolk ||
+            story.category == StoryCategory.vikramBetaal ||
+            story.tags.any((t) => t.contains('Folk') || t == 'Classic'),
+      DiscoveryTheme.festivalsAndTraditions =>
+        text.contains('festival') ||
+            text.contains('onam') ||
+            text.contains('temple') ||
+            text.contains('heritage') ||
+            text.contains('lamp') ||
+            text.contains('craft') ||
+            text.contains('banyan'),
+      DiscoveryTheme.moralStories =>
+        story.moral.isNotEmpty &&
+            (story.category == StoryCategory.panchatantra ||
+                story.category == StoryCategory.jataka ||
+                story.tags.any((t) => [
+                      'Honesty',
+                      'Truth',
+                      'Compassion',
+                      'Humility',
+                      'Justice',
+                      'Unity',
+                      'Respect',
+                      'Patience',
+                    ].contains(t))),
+      DiscoveryTheme.historicalTales =>
+        story.originEra.contains('Century') ||
+            story.category == StoryCategory.akbarBirbal ||
+            story.category == StoryCategory.tenaliRama ||
+            story.category == StoryCategory.jataka,
+    };
+  }
+}
+
 class LocalizedStoryText {
   const LocalizedStoryText({
     required this.title,

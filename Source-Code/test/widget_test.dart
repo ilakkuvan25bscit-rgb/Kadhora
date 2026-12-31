@@ -58,6 +58,30 @@ void main() {
       }
     });
 
+    test('all 8 discovery themes and regional filters match real stories', () {
+      expect(DiscoveryTheme.values.length, 8);
+      final state = AppState();
+      for (final dt in DiscoveryTheme.values) {
+        state.setTheme(dt);
+        expect(
+          state.filteredStories,
+          isNotEmpty,
+          reason: 'Expected matching stories for theme ${dt.label}',
+        );
+      }
+      state.clearFilters();
+      expect(state.availableRegions, isNotEmpty);
+      state.setRegion('South India');
+      expect(state.filteredStories, isNotEmpty);
+      expect(
+        state.filteredStories.every((s) => s.region == 'South India'),
+        isTrue,
+      );
+      state.clearFilters();
+      expect(state.hasActiveFilters, isFalse);
+      expect(state.filteredStories.length, 30);
+    });
+
     test('AppState filters, bookmarks, and tracks completion', () async {
       final state = AppState();
       expect(state.filteredStories.length, 30);
