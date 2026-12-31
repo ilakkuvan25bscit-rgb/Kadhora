@@ -663,7 +663,7 @@ void main() {
       expect(culturalFinder, findsOneWidget);
 
       final relatedFinder = find.text('Related Stories');
-      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
       expect(relatedFinder, findsOneWidget);
 
@@ -727,6 +727,27 @@ void main() {
       await tester.tap(relatedTitle);
       await tester.pumpAndSettle();
       expect(find.text('The Monkey and the Crocodile'), findsWidgets);
+    });
+
+    testWidgets('uses NavigationBar on mobile and NavigationRail on wide screens',
+        (tester) async {
+      // Mobile viewport
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const KadhoraApp(showSplash: false, requireAuth: false),
+      );
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+
+      // Tablet / Web viewport
+      tester.view.physicalSize = const Size(1024, 768);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
     });
 
     testWidgets('Switching language updates navigation labels', (tester) async {

@@ -268,6 +268,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Expanded(
                                   child: Text(
                                     strings.featuredLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: KadhoraColors.terracottaOchre,
                                       letterSpacing: 0.9,
@@ -275,10 +277,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '${AppLanguage.byCode(heroStory.originLanguageCode).nativeName} · ${Formatters.readingTime(heroStory.readingTimeMinutes)}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: muted,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    '${AppLanguage.byCode(heroStory.originLanguageCode).nativeName} · ${Formatters.readingTime(heroStory.readingTimeMinutes)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: muted,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -311,12 +319,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                       size: 18),
                                   label: Text(strings.readStory),
                                 ),
-                                const Spacer(),
-                                Text(
-                                  '${heroStory.region} · ${heroStory.originEra}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: muted,
-                                    fontStyle: FontStyle.italic,
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '${heroStory.region} · ${heroStory.originEra}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: muted,
+                                      fontStyle: FontStyle.italic,
+                                    ),
                                   ),
                                 ),
                               ],
