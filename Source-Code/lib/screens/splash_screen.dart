@@ -71,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _progress = CurvedAnimation(
       parent: _introController,
-      curve: const Interval(0.28, 1.0, curve: Curves.easeInOut),
+      curve: const Interval(0.24, 1.0, curve: Curves.easeOutQuart),
     );
 
     _introController.addStatusListener((status) {

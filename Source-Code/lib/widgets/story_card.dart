@@ -4,6 +4,7 @@ import '../models/app_language.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'pressable_scale.dart';
 import 'story_artwork_banner.dart';
 
 class StoryCard extends StatelessWidget {
@@ -44,7 +45,8 @@ class StoryCard extends StatelessWidget {
     final subtitle = story.displaySubtitle(languageCode);
 
     if (compact) {
-      return SizedBox(
+      return PressableScale(
+        child: SizedBox(
         width: 244,
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -182,10 +184,12 @@ class StoryCard extends StatelessWidget {
             ),
           ),
         ),
+        ),
       );
     }
 
-    return DecoratedBox(
+    return PressableScale(
+      child: DecoratedBox(
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20),
@@ -328,6 +332,7 @@ class StoryCard extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
