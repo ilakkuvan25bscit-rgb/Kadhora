@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_language.dart';
 import '../models/story.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -19,11 +22,39 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
+  bool _isFiltering = false;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    final state = AppStateScope.of(context);
+    _debounce?.cancel();
+    setState(() => _isFiltering = true);
+    _debounce = Timer(const Duration(milliseconds: 140), () {
+      if (!mounted) return;
+      state.setSearchQuery(value);
+      setState(() => _isFiltering = false);
+    });
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    AppStateScope.of(context).setSearchQuery('');
+    setState(() => _isFiltering = false);
+  }
+
+  void _clearAll() {
+    _debounce?.cancel();
+    _searchController.clear();
+    AppStateScope.of(context).clearFilters();
+    setState(() => _isFiltering = false);
   }
 
   @override
@@ -38,13 +69,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
         isDark ? KadhoraColors.darkBorder : KadhoraColors.borderParchment;
     final primaryAccent =
         isDark ? KadhoraColors.marigoldGold : KadhoraColors.templeCrimson;
+    final muted = isDark ? KadhoraColors.darkMuted : KadhoraColors.mutedTaupe;
 
-    if (_searchController.text != state.searchQuery) {
+    if (!_isFiltering && _searchController.text != state.searchQuery) {
       _searchController.value = TextEditingValue(
         text: state.searchQuery,
         selection: TextSelection.collapsed(offset: state.searchQuery.length),
       );
     }
+
+    final resultSummary = state.searchQuery.trim().isNotEmpty
+        ? 'Showing ${stories.length} ${stories.length == 1 ? 'result' : 'results'} for "${state.searchQuery.trim()}"'
+        : state.hasActiveFilters
+            ? 'Showing ${stories.length} of ${state.allStories.length} folk tales'
+            : 'All ${state.allStories.length} Indian folk tales';
 
     return Scaffold(
       appBar: AppBar(
@@ -52,10 +90,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         actions: [
           if (state.hasActiveFilters)
             TextButton(
-              onPressed: () {
-                _searchController.clear();
-                state.clearFilters();
-              },
+              onPressed: _clearAll,
               child: Text(strings.clearFilters),
             ),
           Padding(
@@ -83,32 +118,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
       body: CustomScrollView(
         slivers: [
-          // Live search bar
+          // Live debounced search bar + subtle loading feedback
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: isDark ? null : KadhoraColors.softShadow,
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: state.setSearchQuery,
-                  decoration: InputDecoration(
-                    hintText: strings.searchHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: state.searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _searchController.clear();
-                              state.setSearchQuery('');
-                            },
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: isDark ? null : KadhoraColors.softShadow,
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) {
+                        _debounce?.cancel();
+                        state.setSearchQuery(value);
+                        setState(() => _isFiltering = false);
+                      },
+                      decoration: InputDecoration(
+                        hintText: strings.searchHint,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchController.text.isNotEmpty ||
+                                state.searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: _clearSearch,
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: _isFiltering ? 3 : 0,
+                    margin: EdgeInsets.only(top: _isFiltering ? 6 : 0),
+                    child: _isFiltering
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              minHeight: 3,
+                              backgroundColor: borderColor,
+                              valueColor:
+                                  AlwaysStoppedAnimation(primaryAccent),
+                            ),
                           )
                         : null,
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -194,11 +254,66 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onSelected: state.setCategory,
             ),
           ),
+
+          // Active removable filter summary chips
+          if (state.hasActiveFilters)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (state.searchQuery.trim().isNotEmpty)
+                      InputChip(
+                        label: Text('"${state.searchQuery.trim()}"'),
+                        onDeleted: _clearSearch,
+                      ),
+                    if (state.selectedTheme != null)
+                      InputChip(
+                        label: Text(state.selectedTheme!.label),
+                        onDeleted: () => state.setTheme(null),
+                      ),
+                    if (state.filterLanguageCode != 'all')
+                      InputChip(
+                        label: Text(
+                          AppLanguage.byCode(state.filterLanguageCode)
+                              .nativeName,
+                        ),
+                        onDeleted: () => state.setFilterLanguage('all'),
+                      ),
+                    if (state.selectedRegion != 'all')
+                      InputChip(
+                        label: Text(state.selectedRegion),
+                        onDeleted: () => state.setRegion('all'),
+                      ),
+                    if (state.selectedCategory != null)
+                      InputChip(
+                        label: Text(state.selectedCategory!.label),
+                        onDeleted: () => state.setCategory(null),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
           const SliverToBoxAdapter(
             child: KadhoraOrnamentDivider(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             ),
           ),
+
+          // Result count header
+          if (stories.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text(
+                  resultSummary,
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                ),
+              ),
+            ),
 
           // Empty state or responsive story list / grid
           if (stories.isEmpty)
@@ -208,12 +323,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 icon: Icons.search_off_rounded,
                 title: strings.noResultsTitle,
                 subtitle:
-                    'Try another keyword, theme, region, language, or folk tradition.',
-                actionLabel: strings.clearFilters,
-                onAction: () {
-                  _searchController.clear();
-                  state.clearFilters();
-                },
+                    'No stories matched your current filters. Try a different keyword, theme, region, or language.',
+                actionLabel: 'Reset search & filters',
+                onAction: _clearAll,
               ),
             )
           else
@@ -222,7 +334,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 final isWide = constraints.crossAxisExtent >= 680;
                 if (isWide) {
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 32),
                     sliver: SliverGrid(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
@@ -253,7 +365,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 }
 
                 return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 32),
                   sliver: SliverList.separated(
                     itemCount: stories.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
