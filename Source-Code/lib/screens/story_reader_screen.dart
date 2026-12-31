@@ -12,6 +12,7 @@ import '../widgets/kadhora_ornament.dart';
 import '../widgets/section_header.dart';
 import '../widgets/story_artwork_banner.dart';
 import '../widgets/story_card.dart';
+import 'quiz_screen.dart';
 
 class StoryReaderScreen extends StatefulWidget {
   const StoryReaderScreen({super.key, required this.story});
@@ -474,6 +475,28 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             label: Text(
               isCompleted ? strings.completedLabel : strings.markCompleted,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => QuizScreen(story: story),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              side: BorderSide(
+                color: primaryAccent.withValues(alpha: 0.7),
+              ),
+              foregroundColor: primaryAccent,
+            ),
+            icon: const Icon(Icons.quiz_outlined),
+            label: Text(
+              state.quizResultFor(story.id) == null
+                  ? 'Take story quiz (3 questions)'
+                  : 'Retake quiz (Best: ${state.quizResultFor(story.id)!.bestScore}/${state.quizResultFor(story.id)!.totalQuestions})',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
 

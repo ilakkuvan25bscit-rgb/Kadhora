@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kadhora/app.dart';
 import 'package:kadhora/core/app_strings.dart';
+import 'package:kadhora/data/quiz_data.dart';
 import 'package:kadhora/data/stories_data.dart';
 import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
@@ -250,6 +251,90 @@ void main() {
       state.browseByCategory(StoryCategory.panchatantra);
       await tester.pumpAndSettle();
       expect(find.text('6 / 30'), findsOneWidget);
+    });
+
+    test('generates 3 valid quiz questions for all 30 stories', () {
+      for (final story in StoriesData.all) {
+        final questions = QuizData.forStory(story);
+        expect(questions.length, 3);
+        for (final q in questions) {
+          expect(q.options.length, 4);
+          expect(q.options.toSet().length, 4);
+          expect(q.correctIndex, inInclusiveRange(0, 3));
+          expect(q.explanation, isNotEmpty);
+        }
+      }
+    });
+
+    test('AppState records quiz results and tracks best score', () async {
+      final state = AppState();
+      await state.recordQuizResult(
+        storyId: 'the-clever-rabbit',
+        score: 2,
+        totalQuestions: 3,
+      );
+      expect(state.quizzesCompletedCount, 1);
+      expect(state.quizResultFor('the-clever-rabbit')?.bestScore, 2);
+
+      // Lower retry keeps best score
+      await state.recordQuizResult(
+        storyId: 'the-clever-rabbit',
+        score: 1,
+        totalQuestions: 3,
+      );
+      expect(state.quizResultFor('the-clever-rabbit')?.bestScore, 2);
+      expect(state.quizResultFor('the-clever-rabbit')?.attempts, 2);
+    });
+
+    testWidgets('QuizScreen validates answers, shows feedback, score, and retry',
+        (tester) async {
+      final story = StoriesData.all.first;
+      final questions = QuizData.forStory(story);
+      final state = AppState();
+
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
+      final readBtn = find.text('Read story').first;
+      await tester.ensureVisible(readBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(readBtn);
+      await tester.pumpAndSettle();
+
+      final quizBtn = find.text('Take story quiz (3 questions)');
+      await tester.scrollUntilVisible(
+        quizBtn,
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(quizBtn);
+      await tester.pumpAndSettle();
+
+      // Answer all 3 correctly
+      for (var i = 0; i < questions.length; i++) {
+        expect(find.text('Question ${i + 1} of 3'), findsOneWidget);
+        final correctText = questions[i].options[questions[i].correctIndex];
+        await tester.tap(find.text(correctText));
+        await tester.pumpAndSettle();
+        expect(find.text('Correct!'), findsOneWidget);
+        final nextLabel = i < 2 ? 'Next question' : 'See results';
+        await tester.scrollUntilVisible(
+          find.text(nextLabel),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text(nextLabel));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Heritage Scholar'), findsOneWidget);
+      expect(find.text('3 / 3'), findsWidgets);
+      expect(state.quizResultFor(story.id)?.bestScore, 3);
+
+      // Retry resets quiz to Question 1
+      await tester.tap(find.text('Retry quiz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Question 1 of 3'), findsOneWidget);
     });
 
     testWidgets('App shell renders navigation and switches tabs', (tester) async {

@@ -7,6 +7,7 @@ import '../models/app_language.dart';
 import '../models/auth_user.dart';
 import '../models/reading_progress.dart';
 import '../models/story.dart';
+import '../models/story_quiz.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
       _completedIds = _storage.loadCompletedStories();
       _recentIds = _storage.loadRecentStories();
       _progressMap = _storage.loadReadingProgress();
+      _quizResults = _storage.loadQuizResults();
     }
     if (_auth != null) {
       _rememberSession = _auth.loadRememberSession();
@@ -42,6 +44,7 @@ class AppState extends ChangeNotifier {
   Set<String> _completedIds = {};
   List<String> _recentIds = [];
   Map<String, ReadingProgress> _progressMap = {};
+  Map<String, QuizResult> _quizResults = {};
 
   // Navigation & filter state
   int _selectedTabIndex = 0;
@@ -133,6 +136,34 @@ class AppState extends ChangeNotifier {
   bool isBookmarked(String storyId) => _bookmarks.contains(storyId);
 
   bool isCompleted(String storyId) => _completedIds.contains(storyId);
+
+  QuizResult? quizResultFor(String storyId) => _quizResults[storyId];
+
+  int get quizzesCompletedCount => _quizResults.length;
+
+  int get totalQuizBestScore =>
+      _quizResults.values.fold<int>(0, (sum, r) => sum + r.bestScore);
+
+  Future<void> recordQuizResult({
+    required String storyId,
+    required int score,
+    required int totalQuestions,
+  }) async {
+    final existing = _quizResults[storyId];
+    final best = existing == null
+        ? score
+        : (score > existing.bestScore ? score : existing.bestScore);
+    final attempts = (existing?.attempts ?? 0) + 1;
+    _quizResults[storyId] = QuizResult(
+      storyId: storyId,
+      bestScore: best,
+      totalQuestions: totalQuestions,
+      attempts: attempts,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _storage?.saveQuizResults(_quizResults);
+  }
 
   double progressFor(String storyId) {
     if (_completedIds.contains(storyId)) return 1.0;
@@ -431,6 +462,7 @@ class AppState extends ChangeNotifier {
     _completedIds.clear();
     _recentIds.clear();
     _progressMap.clear();
+    _quizResults.clear();
     notifyListeners();
     await _storage?.clearReadingData();
   }

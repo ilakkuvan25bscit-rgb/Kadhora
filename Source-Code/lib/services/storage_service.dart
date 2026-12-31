@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_constants.dart';
 import '../models/reading_progress.dart';
+import '../models/story_quiz.dart';
 
 class StorageService {
   StorageService(this._prefs);
@@ -102,10 +103,36 @@ class StorageService {
     await _prefs.setString(AppConstants.keyReadingProgress, jsonEncode(encoded));
   }
 
+  Map<String, QuizResult> loadQuizResults() {
+    final raw = _prefs.getString(AppConstants.keyQuizResults);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final result = <String, QuizResult>{};
+      decoded.forEach((key, value) {
+        if (value is Map<String, dynamic>) {
+          result[key] = QuizResult.fromJson(value);
+        }
+      });
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveQuizResults(Map<String, QuizResult> map) async {
+    final encoded = <String, dynamic>{};
+    map.forEach((key, value) {
+      encoded[key] = value.toJson();
+    });
+    await _prefs.setString(AppConstants.keyQuizResults, jsonEncode(encoded));
+  }
+
   Future<void> clearReadingData() async {
     await _prefs.remove(AppConstants.keyBookmarks);
     await _prefs.remove(AppConstants.keyCompletedStories);
     await _prefs.remove(AppConstants.keyReadingProgress);
     await _prefs.remove(AppConstants.keyRecentStories);
+    await _prefs.remove(AppConstants.keyQuizResults);
   }
 }
