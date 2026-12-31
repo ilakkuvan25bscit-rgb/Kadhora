@@ -10,6 +10,7 @@ import '../models/story.dart';
 import '../models/story_quiz.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
+import '../services/sync_merge_service.dart';
 
 class AppState extends ChangeNotifier {
   AppState({this._storage, this._auth}) {
@@ -48,6 +49,7 @@ class AppState extends ChangeNotifier {
   Map<String, QuizResult> _quizResults = {};
   DateTime? _lastSyncedAt;
   bool _isSyncing = false;
+  String? _lastSyncError;
 
   // Navigation & filter state
   int _selectedTabIndex = 0;
@@ -224,6 +226,7 @@ class AppState extends ChangeNotifier {
 
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isSyncing => _isSyncing;
+  String? get lastSyncError => _lastSyncError;
 
   int get bundledIllustrationCount =>
       allStories.where((s) => s.imageAsset != null).length;
@@ -293,11 +296,39 @@ class AppState extends ChangeNotifier {
   Future<void> syncOfflineCache() async {
     if (_isSyncing) return;
     _isSyncing = true;
+    _lastSyncError = null;
     notifyListeners();
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 280));
-      _lastSyncedAt = DateTime.now();
-      await _storage?.saveLastSyncedAt(_lastSyncedAt!);
+      await Future<void>.delayed(const Duration(milliseconds: 240));
+      final storage = _storage;
+      if (storage != null) {
+        final report = SyncMergeService.reconcileSnapshot(
+          localBookmarks: _bookmarks,
+          remoteBookmarks: storage.loadBookmarks(),
+          localCompleted: _completedIds,
+          remoteCompleted: storage.loadCompletedStories(),
+          localProgress: _progressMap,
+          remoteProgress: storage.loadReadingProgress(),
+          localQuizzes: _quizResults,
+          remoteQuizzes: storage.loadQuizResults(),
+        );
+        _bookmarks = report.mergedBookmarks;
+        _completedIds = report.mergedCompleted;
+        _progressMap = report.mergedProgress;
+        _quizResults = report.mergedQuizzes;
+
+        await storage.saveBookmarks(_bookmarks);
+        await storage.saveCompletedStories(_completedIds);
+        await storage.saveReadingProgress(_progressMap);
+        await storage.saveQuizResults(_quizResults);
+        _lastSyncedAt = DateTime.now();
+        await storage.saveLastSyncedAt(_lastSyncedAt!);
+      } else {
+        _lastSyncedAt = DateTime.now();
+      }
+    } catch (_) {
+      // Preserve in-memory user state completely on sync failures.
+      _lastSyncError = 'Could not verify local cache. Your data remains safe.';
     } finally {
       _isSyncing = false;
       notifyListeners();
