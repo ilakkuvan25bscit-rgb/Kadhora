@@ -594,6 +594,52 @@ void main() {
       );
     });
 
+    testWidgets(
+        'Reader supports typography controls, language switching, and related navigation',
+        (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
+
+      final readBtn = find.text('Read story').first;
+      await tester.ensureVisible(readBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(readBtn);
+      await tester.pumpAndSettle();
+
+      // Open font controls sheet and increase text size
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.text_fields_rounded),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      expect(state.fontScale, greaterThan(1.0));
+      Navigator.of(tester.element(find.text('Reset to default'))).pop();
+      await tester.pumpAndSettle();
+
+      // Switch language inside reader to Tamil native script
+      await tester.tap(find.text('தமிழ்'));
+      await tester.pumpAndSettle();
+      expect(find.text('புத்திசாலி முயலும் சிங்கமும்'), findsOneWidget);
+
+      // Navigate to a related story
+      final relatedTitle = find.text('The Monkey and the Crocodile');
+      await tester.scrollUntilVisible(
+        relatedTitle,
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(relatedTitle, findsOneWidget);
+      await tester.tap(relatedTitle);
+      await tester.pumpAndSettle();
+      expect(find.text('The Monkey and the Crocodile'), findsWidgets);
+    });
+
     testWidgets('Switching language updates navigation labels', (tester) async {
       final state = AppState();
       await tester.pumpWidget(
