@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_constants.dart';
 import '../models/app_language.dart';
 import '../models/story.dart';
+import '../models/story_collection.dart';
 import '../routes/app_routes.dart';
+import 'collections_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_state_scope.dart';
@@ -448,30 +450,28 @@ class _HomeScreenState extends State<HomeScreen> {
           SectionHeader(
             title: strings.collections,
             actionLabel: strings.seeAll,
-            onAction: () => state.setSelectedTab(1),
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CollectionsScreen(),
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 148,
+            height: 158,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
-              itemCount: StoryCategory.values.length,
+              itemCount: StoryCollection.all.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
-                final category = StoryCategory.values[index];
-                final categoryStories = allStories
-                    .where((s) => s.category == category)
-                    .toList(growable: false);
-                final coverStory = categoryStories.firstWhere(
-                  (s) => s.imageAsset != null,
-                  orElse: () => categoryStories.first,
-                );
+                final collection = StoryCollection.all[index];
                 return _CollectionCard(
-                  category: category,
-                  storyCount: categoryStories.length,
-                  coverStory: coverStory,
-                  onTap: () => state.browseByCategory(category),
+                  category: collection.category,
+                  storyCount: collection.stories.length,
+                  coverStory: collection.coverStory,
+                  region: collection.region,
+                  onTap: () => state.browseByCategory(collection.category),
                 );
               },
             ),
@@ -702,12 +702,14 @@ class _CollectionCard extends StatelessWidget {
     required this.category,
     required this.storyCount,
     required this.coverStory,
+    required this.region,
     required this.onTap,
   });
 
   final StoryCategory category;
   final int storyCount;
   final Story coverStory;
+  final String region;
   final VoidCallback onTap;
 
   @override
@@ -758,7 +760,9 @@ class _CollectionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$storyCount ${storyCount == 1 ? 'story' : 'stories'}',
+                        '$storyCount ${storyCount == 1 ? 'story' : 'stories'} · ${region.split('·').first.trim()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: muted,
                         ),
