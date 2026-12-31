@@ -4,7 +4,8 @@ import '../models/story.dart';
 import '../theme/app_theme.dart';
 
 /// Displays each story's bespoke hand-painted storybook illustration when
-/// bundled, and falls back gracefully to the framed heritage mandala artwork.
+/// bundled, using resolution-aware decoding, smooth reveal, and a framed
+/// heritage mandala fallback if an asset is absent or fails to load.
 class StoryArtworkBanner extends StatelessWidget {
   const StoryArtworkBanner({
     super.key,
@@ -74,6 +75,8 @@ class StoryArtworkBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = story.imageAsset;
+    final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+
     return ClipRRect(
       borderRadius: borderRadius,
       child: Container(
@@ -89,12 +92,33 @@ class StoryArtworkBanner extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (asset != null)
-              Image.asset(
-                asset,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                semanticLabel: story.title,
-                errorBuilder: (_, _, _) => _buildMandalaFallback(),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final rawWidth = constraints.maxWidth.isFinite
+                      ? constraints.maxWidth * dpr
+                      : 960.0;
+                  final cacheWidth = rawWidth.round().clamp(160, 1280);
+                  return Image.asset(
+                    asset,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    cacheWidth: cacheWidth,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                    semanticLabel: story.title,
+                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded || frame != null) {
+                        return AnimatedOpacity(
+                          opacity: 1.0,
+                          duration: const Duration(milliseconds: 220),
+                          child: child,
+                        );
+                      }
+                      return _buildMandalaFallback();
+                    },
+                    errorBuilder: (_, _, _) => _buildMandalaFallback(),
+                  );
+                },
               )
             else
               _buildMandalaFallback(),
