@@ -292,9 +292,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 label: originLang.nativeName,
               ),
               _MetaBadge(label: story.originEra),
-              const _MetaBadge(
+              _MetaBadge(
                 icon: Icons.offline_pin_outlined,
-                label: 'Available offline',
+                label: strings.availableOffline,
               ),
             ],
           ),
@@ -504,9 +504,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             const KadhoraOrnamentDivider(
               padding: EdgeInsets.symmetric(vertical: 22),
             ),
-            const SectionHeader(
-              title: 'Related Stories',
-              padding: EdgeInsets.only(bottom: 12),
+            SectionHeader(
+              title: strings.relatedStories,
+              padding: const EdgeInsets.only(bottom: 12),
             ),
             for (final rel in related) ...[
               StoryCard(

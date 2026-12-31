@@ -321,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // 5. Daily Folk Story
           SectionHeader(
-            title: 'Daily Folk Story',
+            title: strings.dailyFolkStory,
             actionLabel: strings.readStory,
             onAction: () =>
                 Navigator.of(context).push(AppRoutes.openStory(dailyStory)),
@@ -446,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 6. Collections (6 Folk Traditions)
           const SizedBox(height: 26),
           SectionHeader(
-            title: 'Collections',
+            title: strings.collections,
             actionLabel: strings.seeAll,
             onAction: () => state.setSelectedTab(1),
           ),
@@ -480,7 +480,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 7. Popular Stories
           const SizedBox(height: 24),
           SectionHeader(
-            title: 'Popular Stories',
+            title: strings.popularStories,
             actionLabel: strings.seeAll,
             onAction: () => state.setSelectedTab(1),
           ),
@@ -513,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           // 8. Daily Spotlight
-          const SectionHeader(title: 'Daily Spotlight'),
+          SectionHeader(title: strings.dailySpotlight),
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -528,7 +528,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 9. Recently Added
           const SizedBox(height: 26),
           SectionHeader(
-            title: 'Recently Added',
+            title: strings.recentlyAdded,
             actionLabel: strings.seeAll,
             onAction: () => state.setSelectedTab(1),
           ),

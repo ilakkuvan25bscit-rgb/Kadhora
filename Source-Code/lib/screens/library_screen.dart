@@ -166,7 +166,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 children: [
                   FilterChip(
                     avatar: const Icon(Icons.public_rounded, size: 15),
-                    label: const Text('All Regions'),
+                    label: Text(strings.allRegions),
                     selected: state.selectedRegion == 'all',
                     onSelected: (_) => state.setRegion('all'),
                   ),

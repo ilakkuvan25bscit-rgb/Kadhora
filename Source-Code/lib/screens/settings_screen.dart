@@ -327,9 +327,9 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 22),
 
           // Reading Statistics & Quiz Scores
-          const SectionHeader(
-            title: 'Reading Statistics',
-            padding: EdgeInsets.only(bottom: 10),
+          SectionHeader(
+            title: strings.readingStatistics,
+            padding: const EdgeInsets.only(bottom: 10),
           ),
           framedCard(
             Padding(
@@ -420,9 +420,9 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 22),
 
           // Offline System & Cache Sync
-          const SectionHeader(
-            title: 'Offline System',
-            padding: EdgeInsets.only(bottom: 10),
+          SectionHeader(
+            title: strings.offlineSystem,
+            padding: const EdgeInsets.only(bottom: 10),
           ),
           framedCard(
             Column(
@@ -624,9 +624,9 @@ class SettingsScreen extends StatelessWidget {
                       Icons.logout_rounded,
                       color: KadhoraColors.templeCrimson,
                     ),
-                    title: const Text(
-                      'Log out',
-                      style: TextStyle(
+                    title: Text(
+                      strings.logOut,
+                      style: const TextStyle(
                         color: KadhoraColors.templeCrimson,
                         fontWeight: FontWeight.w700,
                       ),

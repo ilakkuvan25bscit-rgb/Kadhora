@@ -22,6 +22,44 @@ void main() {
       expect(ids.length, 30);
     });
 
+    test('verifies all 8 languages have Unicode content and hero localization',
+        () async {
+      final hero = StoriesData.all.first;
+      for (final lang in AppLanguage.supported) {
+        final s = AppStrings.of(lang.code);
+        expect(s.dailyFolkStory, isNotEmpty);
+        expect(s.collections, isNotEmpty);
+        expect(s.popularStories, isNotEmpty);
+        expect(s.dailySpotlight, isNotEmpty);
+        expect(s.recentlyAdded, isNotEmpty);
+        expect(s.allRegions, isNotEmpty);
+        expect(s.relatedStories, isNotEmpty);
+        expect(s.availableOffline, isNotEmpty);
+        expect(s.readingStatistics, isNotEmpty);
+        expect(s.offlineSystem, isNotEmpty);
+        expect(s.logOut, isNotEmpty);
+
+        // Hero story has native localized title/moral for all 7 Indic languages
+        if (lang.code != 'en') {
+          expect(
+            hero.localizations.containsKey(lang.code),
+            isTrue,
+            reason: 'Hero story missing ${lang.code} localization',
+          );
+          expect(hero.displayTitle(lang.code), isNot(hero.title));
+        }
+      }
+
+      // Saved language preference persists across cold restarts
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final state1 = AppState(storage: StorageService(prefs));
+      await state1.setLanguage('ta');
+      final state2 = AppState(storage: StorageService(prefs));
+      expect(state2.languageCode, 'ta');
+      expect(state2.activeLanguage.nativeName, 'தமிழ்');
+    });
+
     test('supports exactly 8 languages with localized UI strings', () {
       expect(AppLanguage.supported.length, 8);
       for (final lang in AppLanguage.supported) {
