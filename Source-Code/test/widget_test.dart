@@ -169,8 +169,14 @@ void main() {
       expect(uniquePaths.length, mapped.length);
       for (final story in mapped) {
         final data = await rootBundle.load(story.imageAsset!);
-        expect(data.lengthInBytes, greaterThan(1024),
+        final bytes = data.buffer.asUint8List();
+        expect(bytes.length, greaterThan(1024),
             reason: 'Expected valid image bytes for ${story.imageAsset}');
+        expect(bytes.length, lessThan(250 * 1024),
+            reason: 'Expected optimized asset <250KB for ${story.imageAsset}');
+        // Valid JPEG magic header (FF D8)
+        expect(bytes[0], 0xFF);
+        expect(bytes[1], 0xD8);
       }
     });
 
