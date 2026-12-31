@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/stories_data.dart';
 import '../models/story.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_state_scope.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/story_card.dart';
+import 'quiz_screen.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
@@ -118,7 +120,7 @@ class SavedScreen extends StatelessWidget {
                             );
                           },
                         ),
-                  completed.isEmpty
+                  completed.isEmpty && state.quizHistory.isEmpty
                       ? EmptyStateView(
                           icon: Icons.auto_stories_outlined,
                           title: strings.noCompletedTitle,
@@ -126,24 +128,95 @@ class SavedScreen extends StatelessWidget {
                           actionLabel: strings.navLibrary,
                           onAction: () => state.setSelectedTab(1),
                         )
-                      : ListView.separated(
+                      : ListView(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                          itemCount: completed.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final story = completed[index];
-                            return StoryCard(
-                              story: story,
-                              languageCode: state.languageCode,
-                              isBookmarked: state.isBookmarked(story.id),
-                              isCompleted: true,
-                              progress: 1.0,
-                              onTap: () => Navigator.of(context)
-                                  .push(AppRoutes.openStory(story)),
-                              onToggleBookmark: () =>
-                                  _toggleWithUndo(context, story),
-                            );
-                          },
+                          children: [
+                            if (state.quizHistory.isNotEmpty) ...[
+                              Text(
+                                'Quiz History',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontSize: 16.5,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: cardColor,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: borderColor),
+                                  boxShadow: isDark
+                                      ? null
+                                      : KadhoraColors.softShadow,
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(18),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Column(
+                                    children: [
+                                      for (var i = 0;
+                                          i < state.quizHistory.length;
+                                          i++) ...[
+                                        Builder(
+                                          builder: (context) {
+                                            final entry = state.quizHistory[i];
+                                            final st = StoriesData.findById(
+                                              entry.storyId,
+                                            );
+                                            if (st == null) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            return ListTile(
+                                              leading: const Icon(
+                                                Icons.emoji_events_outlined,
+                                                color:
+                                                    KadhoraColors.marigoldGold,
+                                              ),
+                                              title: Text(
+                                                st.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              subtitle: Text(
+                                                'Best: ${entry.bestScore}/${entry.totalQuestions} · ${entry.attempts} ${entry.attempts == 1 ? 'attempt' : 'attempts'}',
+                                              ),
+                                              trailing: TextButton(
+                                                onPressed: () =>
+                                                    Navigator.of(context).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        QuizScreen(story: st),
+                                                  ),
+                                                ),
+                                                child: const Text('Retry'),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        if (i + 1 < state.quizHistory.length)
+                                          const Divider(height: 1),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                            ],
+                            for (final story in completed) ...[
+                              StoryCard(
+                                story: story,
+                                languageCode: state.languageCode,
+                                isBookmarked: state.isBookmarked(story.id),
+                                isCompleted: true,
+                                progress: 1.0,
+                                onTap: () => Navigator.of(context)
+                                    .push(AppRoutes.openStory(story)),
+                                onToggleBookmark: () =>
+                                    _toggleWithUndo(context, story),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
                         ),
                 ],
               ),

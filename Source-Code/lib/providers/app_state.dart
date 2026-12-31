@@ -202,6 +202,12 @@ class AppState extends ChangeNotifier {
 
   QuizResult? quizResultFor(String storyId) => _quizResults[storyId];
 
+  List<QuizResult> get quizHistory {
+    final entries = _quizResults.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List<QuizResult>.unmodifiable(entries);
+  }
+
   int get quizzesCompletedCount => _quizResults.length;
 
   int get totalQuizBestScore =>
