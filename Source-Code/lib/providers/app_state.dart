@@ -108,32 +108,92 @@ class AppState extends ChangeNotifier {
   }
 
   List<Story> get filteredStories {
-    final query = _searchQuery.trim().toLowerCase();
-    return allStories.where((story) {
+    final rawQuery = _searchQuery.trim().toLowerCase();
+    final tokens = rawQuery
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList(growable: false);
+
+    final scored = <(Story, int)>[];
+
+    for (final story in allStories) {
       if (_selectedCategory != null && story.category != _selectedCategory) {
-        return false;
+        continue;
       }
       if (_selectedTheme != null && !_selectedTheme!.matches(story)) {
-        return false;
+        continue;
       }
       if (_selectedRegion != 'all' && story.region != _selectedRegion) {
-        return false;
+        continue;
       }
       if (_filterLanguageCode != 'all' &&
           !story.supportsLanguage(_filterLanguageCode)) {
-        return false;
+        continue;
       }
-      if (query.isEmpty) return true;
-      final localizedTitle = story.displayTitle(_languageCode).toLowerCase();
-      return story.title.toLowerCase().contains(query) ||
-          localizedTitle.contains(query) ||
-          story.subtitle.toLowerCase().contains(query) ||
-          story.region.toLowerCase().contains(query) ||
-          story.state.toLowerCase().contains(query) ||
-          story.category.label.toLowerCase().contains(query) ||
-          story.moral.toLowerCase().contains(query) ||
-          story.tags.any((tag) => tag.toLowerCase().contains(query));
-    }).toList(growable: false);
+
+      if (tokens.isEmpty) {
+        scored.add((story, 0));
+        continue;
+      }
+
+      final titleLower = story.title.toLowerCase();
+      final subtitleLower = story.subtitle.toLowerCase();
+      final regionLower = story.region.toLowerCase();
+      final stateLower = story.state.toLowerCase();
+      final categoryLower = story.category.label.toLowerCase();
+      final moralLower = story.moral.toLowerCase();
+      final noteLower = story.culturalNote.toLowerCase();
+      final tagsLower = story.tags.join(' ').toLowerCase();
+      final langNames = {
+        ...story.availableLanguageCodes,
+        story.originLanguageCode,
+        ...story.localizations.keys,
+      }.map((c) {
+        final l = AppLanguage.byCode(c);
+        return '${l.name} ${l.nativeName} ${l.code}'.toLowerCase();
+      }).join(' ');
+      final localizedTitles = story.localizations.values
+          .map((loc) => '${loc.title} ${loc.subtitle} ${loc.moral}'.toLowerCase())
+          .join(' ');
+
+      var totalScore = 0;
+      var matchedAll = true;
+      for (final token in tokens) {
+        var tokenScore = 0;
+        if (titleLower == token) {
+          tokenScore += 100;
+        } else if (titleLower.startsWith(token)) {
+          tokenScore += 60;
+        } else if (titleLower.contains(token)) {
+          tokenScore += 40;
+        }
+        if (localizedTitles.contains(token)) tokenScore += 32;
+        if (categoryLower.contains(token)) tokenScore += 22;
+        if (stateLower.contains(token) || regionLower.contains(token)) {
+          tokenScore += 20;
+        }
+        if (langNames.contains(token)) tokenScore += 18;
+        if (tagsLower.contains(token)) tokenScore += 14;
+        if (subtitleLower.contains(token)) tokenScore += 10;
+        if (moralLower.contains(token)) tokenScore += 8;
+        if (noteLower.contains(token)) tokenScore += 4;
+
+        if (tokenScore == 0) {
+          matchedAll = false;
+          break;
+        }
+        totalScore += tokenScore;
+      }
+
+      if (matchedAll) {
+        scored.add((story, totalScore));
+      }
+    }
+
+    if (tokens.isNotEmpty) {
+      scored.sort((a, b) => b.$2.compareTo(a.$2));
+    }
+    return scored.map((entry) => entry.$1).toList(growable: false);
   }
 
   bool isBookmarked(String storyId) => _bookmarks.contains(storyId);
