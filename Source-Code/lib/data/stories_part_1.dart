@@ -11,7 +11,7 @@ const List<Story> storiesPart1 = [
     state: 'Madhya Pradesh',
     category: StoryCategory.panchatantra,
     originLanguageCode: 'hi',
-    availableLanguageCodes: ['en', 'hi', 'ta', 'te'],
+    availableLanguageCodes: ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr'],
     readingTimeMinutes: 4,
     ageGroup: 'All Ages',
     originEra: '3rd Century BCE',
@@ -40,6 +40,26 @@ const List<Story> storiesPart1 = [
         subtitle: 'బలాన్ని జయించిన బుద్ధిబలం.',
         moral: 'శారీరక బలం కంటే బుద్ధిబలమే గొప్పది.',
       ),
+      'kn': LocalizedStoryText(
+        title: 'ಜಾಣ ಮೊಲ ಮತ್ತು ಸಿಂಹ',
+        subtitle: 'ಬಲಕ್ಕಿಂತ ಬುದ್ಧಿ ಮೇಲು ಎಂದು ತೋರಿಸಿದ ಕಥೆ.',
+        moral: 'ಶಾರೀರಿಕ ಶಕ್ತಿಗಿಂತ ಬುದ್ಧಿವಂತಿಕೆ ದೊಡ್ಡದು.',
+      ),
+      'ml': LocalizedStoryText(
+        title: 'ബുദ്ധിമാനായ മുയലും സിംഹവും',
+        subtitle: 'ശക്തിയെ ജയിച്ച വിവേകം.',
+        moral: 'ശാരീരിക ബലത്തേക്കാൾ ബുദ്ധിശക്തിയാണ് വലുത്.',
+      ),
+      'bn': LocalizedStoryText(
+        title: 'বুদ্ধিমান খরগোশ ও সিংহ',
+        subtitle: 'বুদ্ধির কাছে হার মানল গায়ের জোর।',
+        moral: 'শারীরিক শক্তির চেয়ে বুদ্ধি অনেক বড়।',
+      ),
+      'mr': LocalizedStoryText(
+        title: 'चतुर ससा आणि सिंह',
+        subtitle: 'बळावर बुद्धीने मिळवलेला विजय.',
+        moral: 'शारीरिक ताकदीपेक्षा बुद्धिमत्ता श्रेष्ठ असते.',
+      ),
     },
     paragraphs: [
       'Deep in the golden forests of central India lived a fierce lion named Bhasuraka who hunted endlessly, leaving every creature trembling beneath the banyan trees. At last, the animals gathered and begged him to spare the forest in exchange for sending one animal to his den each morning.',
@@ -56,7 +76,7 @@ const List<Story> storiesPart1 = [
     state: 'Uttar Pradesh',
     category: StoryCategory.panchatantra,
     originLanguageCode: 'hi',
-    availableLanguageCodes: ['en', 'hi', 'kn', 'mr'],
+    availableLanguageCodes: ['en', 'hi', 'kn', 'mr', 'ta', 'ml'],
     readingTimeMinutes: 4,
     ageGroup: 'All Ages',
     originEra: '3rd Century BCE',
@@ -85,6 +105,16 @@ const List<Story> storiesPart1 = [
         subtitle: 'मैत्री, विश्वास आणि प्रसंगावधानाची कथा.',
         moral: 'संकटात संयम राखल्यास मार्ग नक्कीच सापडतो.',
       ),
+      'ta': LocalizedStoryText(
+        title: 'குரங்கும் முதலையும்',
+        subtitle: 'நட்பு, நம்பிக்கை மற்றும் சமயோசிதப் புத்தியின் கதை.',
+        moral: 'ஆபத்தில் பதற்றப்படாமல் புத்திசாலித்தனமாகச் செயல்படுங்கள்.',
+      ),
+      'ml': LocalizedStoryText(
+        title: 'കുരങ്ങനും മുതലയും',
+        subtitle: 'സൗഹൃദവും സമയോചിതമായ ബുദ്ധിയും.',
+        moral: 'ആപത്തിൽ ധൈര്യവും വിവേകവും കൈവിടരുത്.',
+      ),
     },
     paragraphs: [
       'Beside a wide emerald river stood a jamun tree bursting with purple berries. A cheerful monkey named Raktamukha lived in its leafy canopy, sharing sweet fruit each afternoon with a friendly crocodile who rested on the warm sandbank below.',
@@ -101,7 +131,7 @@ const List<Story> storiesPart1 = [
     state: 'Odisha',
     category: StoryCategory.panchatantra,
     originLanguageCode: 'en',
-    availableLanguageCodes: ['en', 'hi', 'bn', 'ta'],
+    availableLanguageCodes: ['en', 'hi', 'bn', 'ta', 'te'],
     readingTimeMinutes: 5,
     ageGroup: 'All Ages',
     originEra: '3rd Century BCE',
@@ -123,6 +153,16 @@ const List<Story> storiesPart1 = [
         title: 'চার বন্ধু',
         subtitle: 'ঐক্য ও বন্ধুত্বের এক চিরন্তন গল্প।',
         moral: 'একতাই বল, বন্ধুত্বই সবচেয়ে বড় আশ্রয়।',
+      ),
+      'ta': LocalizedStoryText(
+        title: 'நான்கு நண்பர்கள்',
+        subtitle: 'ஒற்றுமையும் நட்பும் வென்ற அற்புதக் கதை.',
+        moral: 'ஒற்றுமையே மிகப்பெரிய வலிமை.',
+      ),
+      'te': LocalizedStoryText(
+        title: 'నలుగురు స్నేహితులు',
+        subtitle: 'ఐక్యమత్యమే మహాబలం అని చాటే కథ.',
+        moral: 'ఐక్యతతో ఏ ఆపదనైనా జయించవచ్చు.',
       ),
     },
     paragraphs: [
@@ -365,7 +405,7 @@ const List<Story> storiesPart1 = [
     state: 'Uttar Pradesh',
     category: StoryCategory.akbarBirbal,
     originLanguageCode: 'hi',
-    availableLanguageCodes: ['en', 'hi', 'mr', 'bn'],
+    availableLanguageCodes: ['en', 'hi', 'mr', 'bn', 'ta'],
     readingTimeMinutes: 4,
     ageGroup: 'All Ages',
     originEra: '16th Century CE',
@@ -388,6 +428,16 @@ const List<Story> storiesPart1 = [
         title: 'बिरबलाची खिचडी',
         subtitle: 'न्याय आणि सामान्य ज्ञानाचा सुंदर धडा.',
         moral: 'खरा न्याय तर्क आणि करुणेवर आधारित असतो.',
+      ),
+      'bn': LocalizedStoryText(
+        title: 'বীরবলের খিচুড়ি',
+        subtitle: 'ন্যায়বিচার ও সাধারণ জ্ঞানের এক অমর গল্প।',
+        moral: 'প্রকৃত বিচার সর্বদা নিরপেক্ষ ও মানবিক হওয়া উচিত।',
+      ),
+      'ta': LocalizedStoryText(
+        title: 'பீர்பாலின் கிச்சடி',
+        subtitle: 'நீதியும் கருணையும் உணர்த்தும் கதை.',
+        moral: 'உண்மையான நீதி எப்போதும் நேர்மையும் கருணையும் கொண்டது.',
       ),
     },
     paragraphs: [
