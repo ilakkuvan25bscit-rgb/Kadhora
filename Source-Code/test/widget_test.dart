@@ -195,6 +195,39 @@ void main() {
       expect(find.text('Saved'), findsOneWidget);
     });
 
+    testWidgets('Home screen renders all editorial sections and navigates',
+        (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
+
+      expect(find.text('KADHORA'), findsOneWidget);
+      expect(find.text('Namaste, Storyteller'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+
+      final homeScroll = find.byType(Scrollable).first;
+      for (final section in [
+        'Daily Folk Story',
+        'Collections',
+        'Popular Stories',
+        'Daily Spotlight',
+        'Recently Added',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.text(section),
+          350,
+          scrollable: homeScroll,
+        );
+        expect(find.text(section), findsOneWidget);
+      }
+
+      // Verify browsing a collection navigates to Stories tab filtered
+      state.browseByCategory(StoryCategory.panchatantra);
+      await tester.pumpAndSettle();
+      expect(find.text('6 / 30'), findsOneWidget);
+    });
+
     testWidgets('App shell renders navigation and switches tabs', (tester) async {
       await tester.pumpWidget(
         const KadhoraApp(showSplash: false, requireAuth: false),
@@ -230,7 +263,10 @@ void main() {
         KadhoraApp(state: state, showSplash: false, requireAuth: false),
       );
 
-      await tester.tap(find.text('Read story'));
+      final readButton = find.text('Read story').first;
+      await tester.ensureVisible(readButton);
+      await tester.pumpAndSettle();
+      await tester.tap(readButton);
       await tester.pumpAndSettle();
 
       final readerScroll = find.byType(Scrollable).first;

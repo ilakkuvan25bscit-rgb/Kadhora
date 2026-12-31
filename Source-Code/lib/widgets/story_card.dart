@@ -146,10 +146,14 @@ class StoryCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                Formatters.readingTime(story.readingTimeMinutes),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: muted,
+                              Flexible(
+                                child: Text(
+                                  Formatters.readingTime(story.readingTimeMinutes),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: muted,
+                                  ),
                                 ),
                               ),
                               if (isCompleted) ...[

@@ -129,6 +129,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void browseByCategory(StoryCategory category) {
+    _selectedCategory = category;
+    _searchQuery = '';
+    _filterLanguageCode = 'all';
+    _selectedTabIndex = 1;
+    notifyListeners();
+  }
+
+  void openSearch([String query = '']) {
+    _searchQuery = query;
+    _selectedCategory = null;
+    _filterLanguageCode = 'all';
+    _selectedTabIndex = 1;
+    notifyListeners();
+  }
+
   void setFilterLanguage(String code) {
     if (_filterLanguageCode == code) return;
     _filterLanguageCode = code;
