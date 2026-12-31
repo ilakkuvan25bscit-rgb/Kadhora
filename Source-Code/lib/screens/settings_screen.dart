@@ -36,6 +36,32 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final state = AppStateScope.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out'),
+        content: const Text(
+          'You will be signed out of your current reader session. Your saved stories remain safe on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
@@ -175,6 +201,49 @@ class SettingsScreen extends StatelessWidget {
           const KadhoraOrnamentDivider(
             padding: EdgeInsets.symmetric(vertical: 18),
           ),
+
+          if (state.currentUser != null) ...[
+            const SectionHeader(
+              title: 'Reader Account',
+              padding: EdgeInsets.only(bottom: 10),
+            ),
+            framedCard(
+              Column(
+                children: [
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: KadhoraColors.parchment,
+                      foregroundColor: KadhoraColors.templeCrimson,
+                      child: Text(
+                        state.currentUser!.name.isNotEmpty
+                            ? state.currentUser!.name[0].toUpperCase()
+                            : 'K',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    title: Text(state.currentUser!.name),
+                    subtitle: Text(state.currentUser!.email),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.logout_rounded,
+                      color: KadhoraColors.templeCrimson,
+                    ),
+                    title: const Text(
+                      'Log out',
+                      style: TextStyle(
+                        color: KadhoraColors.templeCrimson,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onTap: () => _confirmLogout(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
 
           SectionHeader(
             title: strings.settingsAbout,

@@ -3,11 +3,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'providers/app_state.dart';
+import 'services/auth_service.dart';
 import 'services/storage_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  final appState = AppState(storage: StorageService(prefs));
+  final appState = AppState(
+    storage: StorageService(prefs),
+    auth: AuthService(prefs),
+  );
   runApp(KadhoraApp(state: appState));
 }

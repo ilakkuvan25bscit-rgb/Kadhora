@@ -4,12 +4,14 @@ import '../core/app_constants.dart';
 import '../core/app_strings.dart';
 import '../data/stories_data.dart';
 import '../models/app_language.dart';
+import '../models/auth_user.dart';
 import '../models/reading_progress.dart';
 import '../models/story.dart';
+import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
 class AppState extends ChangeNotifier {
-  AppState({this._storage}) {
+  AppState({this._storage, this._auth}) {
     if (_storage != null) {
       _languageCode = _storage.loadLanguageCode();
       _themeMode = _storage.loadThemeMode();
@@ -19,9 +21,19 @@ class AppState extends ChangeNotifier {
       _recentIds = _storage.loadRecentStories();
       _progressMap = _storage.loadReadingProgress();
     }
+    if (_auth != null) {
+      _rememberSession = _auth.loadRememberSession();
+      _currentUser = _auth.loadActiveSession();
+    }
   }
 
   final StorageService? _storage;
+  final AuthService? _auth;
+
+  AuthUser? _currentUser;
+  bool _rememberSession = true;
+  bool _isAuthBusy = false;
+  String? _authError;
 
   String _languageCode = 'en';
   ThemeMode _themeMode = ThemeMode.system;
@@ -38,6 +50,11 @@ class AppState extends ChangeNotifier {
   String _filterLanguageCode = 'all';
 
   // Getters
+  AuthUser? get currentUser => _currentUser;
+  bool get isAuthenticated => _currentUser != null;
+  bool get rememberSession => _rememberSession;
+  bool get isAuthBusy => _isAuthBusy;
+  String? get authError => _authError;
   String get languageCode => _languageCode;
   AppLanguage get activeLanguage => AppLanguage.byCode(_languageCode);
   AppStrings get strings => AppStrings.of(_languageCode);
@@ -224,6 +241,137 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     await _storage?.saveReadingProgress(_progressMap);
     await _storage?.saveCompletedStories(_completedIds);
+  }
+
+  void clearAuthError() {
+    if (_authError == null) return;
+    _authError = null;
+    notifyListeners();
+  }
+
+  Future<bool> signIn({
+    required String email,
+    required String password,
+    required bool rememberSession,
+  }) async {
+    _isAuthBusy = true;
+    _authError = null;
+    _rememberSession = rememberSession;
+    notifyListeners();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 280));
+      if (_auth != null) {
+        _currentUser = await _auth.signIn(
+          email: email,
+          password: password,
+          rememberSession: rememberSession,
+        );
+      } else {
+        final emailErr = AuthService.validateEmail(email);
+        if (emailErr != null) throw AuthException(emailErr);
+        final passErr = AuthService.validatePassword(password);
+        if (passErr != null) throw AuthException(passErr);
+        _currentUser = AuthUser(
+          id: 'usr_local',
+          name: email.trim().split('@').first,
+          email: email.trim().toLowerCase(),
+          createdAt: DateTime.now(),
+        );
+      }
+      _selectedTabIndex = 0;
+      return true;
+    } on AuthException catch (error) {
+      _authError = error.message;
+      return false;
+    } catch (_) {
+      _authError = 'Unable to sign in right now. Please try again.';
+      return false;
+    } finally {
+      _isAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> signUp({
+    required String name,
+    required String email,
+    required String password,
+    required bool rememberSession,
+  }) async {
+    _isAuthBusy = true;
+    _authError = null;
+    _rememberSession = rememberSession;
+    notifyListeners();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 320));
+      if (_auth != null) {
+        _currentUser = await _auth.signUp(
+          name: name,
+          email: email,
+          password: password,
+          rememberSession: rememberSession,
+        );
+      } else {
+        final nameErr = AuthService.validateName(name);
+        if (nameErr != null) throw AuthException(nameErr);
+        final emailErr = AuthService.validateEmail(email);
+        if (emailErr != null) throw AuthException(emailErr);
+        final passErr = AuthService.validatePassword(password);
+        if (passErr != null) throw AuthException(passErr);
+        _currentUser = AuthUser(
+          id: 'usr_local',
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          createdAt: DateTime.now(),
+        );
+      }
+      _selectedTabIndex = 0;
+      return true;
+    } on AuthException catch (error) {
+      _authError = error.message;
+      return false;
+    } catch (_) {
+      _authError = 'Unable to create account right now. Please try again.';
+      return false;
+    } finally {
+      _isAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    _isAuthBusy = true;
+    notifyListeners();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 240));
+      if (_auth != null) {
+        await _auth.resetPassword(email: email, newPassword: newPassword);
+      } else {
+        final emailErr = AuthService.validateEmail(email);
+        if (emailErr != null) throw AuthException(emailErr);
+        final passErr = AuthService.validatePassword(newPassword);
+        if (passErr != null) throw AuthException(passErr);
+      }
+      return null;
+    } on AuthException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Could not reset password. Please try again.';
+    } finally {
+      _isAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signOut() async {
+    _currentUser = null;
+    _authError = null;
+    _selectedTabIndex = 0;
+    notifyListeners();
+    await _auth?.signOut();
   }
 
   Future<void> resetReadingData() async {

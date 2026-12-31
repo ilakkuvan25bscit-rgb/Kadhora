@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kadhora/app.dart';
 import 'package:kadhora/core/app_strings.dart';
@@ -8,6 +9,7 @@ import 'package:kadhora/data/stories_data.dart';
 import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
 import 'package:kadhora/providers/app_state.dart';
+import 'package:kadhora/services/auth_service.dart';
 import 'package:kadhora/theme/app_theme.dart';
 
 void main() {
@@ -86,8 +88,75 @@ void main() {
     });
   });
 
+  group('KADHORA authentication', () {
+    test('signUp, signIn, resetPassword, rememberSession, and signOut work',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final auth = AuthService(prefs);
+
+      // Initially no session
+      expect(auth.loadActiveSession(), isNull);
+
+      // Create account with rememberSession = true
+      final created = await auth.signUp(
+        name: 'Aarav Rao',
+        email: 'aarav@kadhora.in',
+        password: 'password123',
+        rememberSession: true,
+      );
+      expect(created.email, 'aarav@kadhora.in');
+      expect(auth.loadActiveSession()?.name, 'Aarav Rao');
+
+      // Duplicate signup rejected
+      await expectLater(
+        () => auth.signUp(
+          name: 'Aarav Again',
+          email: 'aarav@kadhora.in',
+          password: 'password123',
+          rememberSession: true,
+        ),
+        throwsA(isA<AuthException>()),
+      );
+
+      // Wrong password rejected
+      await expectLater(
+        () => auth.signIn(
+          email: 'aarav@kadhora.in',
+          password: 'wrongpassword',
+          rememberSession: true,
+        ),
+        throwsA(isA<AuthException>()),
+      );
+
+      // Reset password succeeds and new password works
+      await auth.resetPassword(
+        email: 'aarav@kadhora.in',
+        newPassword: 'newpassword456',
+      );
+      final signedIn = await auth.signIn(
+        email: 'aarav@kadhora.in',
+        password: 'newpassword456',
+        rememberSession: false,
+      );
+      expect(signedIn.email, 'aarav@kadhora.in');
+      // Not remembered across cold restart
+      expect(auth.loadActiveSession(), isNull);
+
+      // Sign in remembered then signOut clears it
+      await auth.signIn(
+        email: 'aarav@kadhora.in',
+        password: 'newpassword456',
+        rememberSession: true,
+      );
+      expect(auth.loadActiveSession(), isNotNull);
+      await auth.signOut();
+      expect(auth.loadActiveSession(), isNull);
+    });
+  });
+
   group('KADHORA widget tests', () {
-    testWidgets('Splash screen displays festival lockup and transitions home',
+    testWidgets('Splash routes unauthenticated users to Login screen',
         (tester) async {
       await tester.pumpWidget(const KadhoraApp(showSplash: true));
       await tester.pump(const Duration(milliseconds: 1200));
@@ -99,11 +168,37 @@ void main() {
 
       await tester.tap(find.text('KADHORA'));
       await tester.pumpAndSettle();
+      expect(find.text('Sign In'), findsWidgets);
+      expect(find.text('Create Account'), findsOneWidget);
+      expect(find.text('Forgot password?'), findsOneWidget);
+    });
+
+    testWidgets('Authenticated session skips login and goes straight to Home',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final auth = AuthService(prefs);
+      await auth.signUp(
+        name: 'Meera Iyer',
+        email: 'meera@kadhora.in',
+        password: 'password123',
+        rememberSession: true,
+      );
+      final state = AppState(auth: auth);
+
+      await tester.pumpWidget(KadhoraApp(state: state, showSplash: true));
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.tap(find.text('KADHORA'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Stories'), findsOneWidget);
+      expect(find.text('Saved'), findsOneWidget);
     });
 
     testWidgets('App shell renders navigation and switches tabs', (tester) async {
-      await tester.pumpWidget(const KadhoraApp(showSplash: false));
+      await tester.pumpWidget(
+        const KadhoraApp(showSplash: false, requireAuth: false),
+      );
       expect(find.text('KADHORA'), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Stories'), findsOneWidget);
@@ -131,7 +226,9 @@ void main() {
 
     testWidgets('Opening a story displays reader and toggles bookmark', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(KadhoraApp(state: state, showSplash: false));
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
 
       await tester.tap(find.text('Read story'));
       await tester.pumpAndSettle();
@@ -159,7 +256,9 @@ void main() {
 
     testWidgets('Switching language updates navigation labels', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(KadhoraApp(state: state, showSplash: false));
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
 
       await state.setLanguage('ta');
       await tester.pumpAndSettle();

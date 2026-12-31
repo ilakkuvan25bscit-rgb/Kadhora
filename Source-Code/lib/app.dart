@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_constants.dart';
 import 'providers/app_state.dart';
 import 'routes/app_routes.dart';
+import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/saved_screen.dart';
@@ -12,10 +13,16 @@ import 'theme/app_theme.dart';
 import 'widgets/app_state_scope.dart';
 
 class KadhoraApp extends StatefulWidget {
-  const KadhoraApp({super.key, this.state, this.showSplash = true});
+  const KadhoraApp({
+    super.key,
+    this.state,
+    this.showSplash = true,
+    this.requireAuth = true,
+  });
 
   final AppState? state;
   final bool showSplash;
+  final bool requireAuth;
 
   @override
   State<KadhoraApp> createState() => _KadhoraAppState();
@@ -75,7 +82,9 @@ class _KadhoraAppState extends State<KadhoraApp> {
                       key: const ValueKey('splash'),
                       onFinished: () => setState(() => _showingSplash = false),
                     )
-                  : Builder(
+                  : (widget.requireAuth && !_appState.isAuthenticated)
+                      ? const AuthScreen(key: ValueKey('auth'))
+                      : Builder(
                       key: const ValueKey('shell'),
                       builder: (context) {
                         final isDark =

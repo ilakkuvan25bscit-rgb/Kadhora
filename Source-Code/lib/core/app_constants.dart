@@ -12,6 +12,9 @@ abstract final class AppConstants {
   static const String keyCompletedStories = 'kadhora_completed_stories';
   static const String keyReadingProgress = 'kadhora_reading_progress';
   static const String keyRecentStories = 'kadhora_recent_stories';
+  static const String keyAuthUsers = 'kadhora_auth_users';
+  static const String keyActiveUser = 'kadhora_active_user';
+  static const String keyRememberSession = 'kadhora_remember_session';
 
   // Reader typography bounds
   static const double minFontScale = 0.85;
