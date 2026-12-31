@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [071c58f] - 2026-12-31 13:10:00 IST
+
+- **Progression**: `4a4af7d` --> `8bf3c62` --> `071c58f`
+- **Old Commit Hash**: `4a4af7d`
+- **New Commit Hash**: `071c58f`
+- **Timestamp (IST)**: `2026-12-31 13:10:00 IST`
+- **Commit Message**: `docs(readme): replace template placeholders with KADHORA overview, features, and verified checks`
+
+### Progression Summary
+Added end-to-end 30-story content integrity checks across all metadata fields in widget tests.
+Verified flutter build web --release succeeded in 86.6s (Wasm dry run succeeded, MaterialIcons tree-shaken 98.7%).
+Verified flutter analyze (0 issues) and flutter test (29/29 passed).
+Updated README.md with accurate KADHORA overview, architecture, 8 languages, 13/30 bundled illustrations status, and test results.
+
+### Keylogger Report
+Keylogger log files are present in setup/keylogger/Windows/logs/ and were not read or committed.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
