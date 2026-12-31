@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_constants.dart';
 import '../models/app_language.dart';
 import '../models/story.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_state_scope.dart';
+import '../widgets/kadhora_ornament.dart';
 import '../widgets/story_artwork_banner.dart';
 
 class StoryReaderScreen extends StatefulWidget {
@@ -67,24 +69,25 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? KadhoraColors.darkCard
+          : KadhoraColors.cardWhite,
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final state = AppStateScope.of(context);
             return SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       state.strings.settingsReaderText,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Row(
                       children: [
                         const Text('A', style: TextStyle(fontSize: 14)),
@@ -101,7 +104,11 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                             },
                           ),
                         ),
-                        const Text('A', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                        const Text(
+                          'A',
+                          style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
                       ],
                     ),
                   ],
@@ -119,7 +126,14 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final state = AppStateScope.of(context);
     final strings = state.strings;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? KadhoraColors.darkCard : KadhoraColors.cardWhite;
+    final parchment = isDark ? KadhoraColors.darkSurface : KadhoraColors.parchment;
+    final borderColor =
+        isDark ? KadhoraColors.darkBorder : KadhoraColors.borderParchment;
+    final primaryAccent =
+        isDark ? KadhoraColors.marigoldGold : KadhoraColors.templeCrimson;
+    final muted = isDark ? KadhoraColors.darkMuted : KadhoraColors.mutedTaupe;
     final story = widget.story;
     final isBookmarked = state.isBookmarked(story.id);
     final isCompleted = state.isCompleted(story.id);
@@ -130,60 +144,70 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
       appBar: AppBar(
         title: Text(
           story.category.label,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: theme.textTheme.titleMedium?.copyWith(fontSize: 17),
         ),
         actions: [
           IconButton(
             tooltip: strings.settingsReaderText,
             onPressed: _showFontControls,
-            icon: const Icon(Icons.text_fields),
+            icon: const Icon(Icons.text_fields_rounded),
           ),
           IconButton(
             tooltip: strings.bookmarksTab,
             onPressed: () => state.toggleBookmark(story.id),
-            icon: Icon(
-              isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-              color: isBookmarked ? colors.primary : null,
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Icon(
+                isBookmarked
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                key: ValueKey(isBookmarked),
+                color: isBookmarked ? primaryAccent : null,
+              ),
             ),
           ),
         ],
       ),
       body: ListView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 44),
         children: [
-          StoryArtworkBanner(
-            story: story,
-            height: 190,
-            borderRadius: BorderRadius.circular(24),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: isDark ? null : KadhoraColors.cardShadow,
+            ),
+            child: StoryArtworkBanner(
+              story: story,
+              height: 196,
+              borderRadius: BorderRadius.circular(24),
+            ),
           ),
           const SizedBox(height: 20),
 
-          // Metadata row
+          // Restrained heritage metadata tags
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              Chip(
-                avatar: const Icon(Icons.location_on_outlined, size: 16),
-                label: Text('${story.state}, ${story.region}'),
+              _MetaBadge(
+                icon: Icons.location_on_outlined,
+                label: '${story.state}, ${story.region}',
               ),
-              Chip(
-                avatar: const Icon(Icons.schedule_outlined, size: 16),
-                label: Text(Formatters.readingTime(story.readingTimeMinutes)),
+              _MetaBadge(
+                icon: Icons.schedule_outlined,
+                label: Formatters.readingTime(story.readingTimeMinutes),
               ),
-              Chip(
-                avatar: const Icon(Icons.translate_outlined, size: 16),
-                label: Text(originLang.nativeName),
+              _MetaBadge(
+                icon: Icons.translate_rounded,
+                label: originLang.nativeName,
               ),
-              Chip(
-                label: Text(story.originEra),
-              ),
+              _MetaBadge(label: story.originEra),
             ],
           ),
           const SizedBox(height: 16),
 
-          // Language toggle for story title/moral if multiple localizations exist
+          // Language switcher when native script localizations exist
           if (story.localizations.isNotEmpty) ...[
             SizedBox(
               height: 40,
@@ -193,62 +217,82 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                   ChoiceChip(
                     label: const Text('English'),
                     selected: _activeLanguageCode == 'en',
-                    onSelected: (_) => setState(() => _activeLanguageCode = 'en'),
+                    onSelected: (_) =>
+                        setState(() => _activeLanguageCode = 'en'),
                   ),
                   const SizedBox(width: 8),
                   for (final code in story.localizations.keys) ...[
                     ChoiceChip(
                       label: Text(AppLanguage.byCode(code).nativeName),
                       selected: _activeLanguageCode == code,
-                      onSelected: (_) => setState(() => _activeLanguageCode = code),
+                      onSelected: (_) =>
+                          setState(() => _activeLanguageCode = code),
                     ),
                     const SizedBox(width: 8),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
           ],
 
           Text(
             story.displayTitle(_activeLanguageCode),
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              height: 1.25,
+              fontSize: 25,
+              height: 1.24,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             story.displaySubtitle(_activeLanguageCode),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.35,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.w500,
+              fontSize: 15.5,
+              height: 1.4,
             ),
           ),
-          const SizedBox(height: 20),
-          Divider(color: colors.outlineVariant.withValues(alpha: 0.6)),
+          const KadhoraOrnamentDivider(
+            padding: EdgeInsets.symmetric(vertical: 20),
+          ),
+
+          // Story body inside a warm editorial reading card
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: borderColor),
+              boxShadow: isDark ? null : KadhoraColors.softShadow,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final paragraph in story.paragraphs) ...[
+                  Text(
+                    paragraph,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontSize: bodySize,
+                      height: 1.78,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: 18),
 
-          // Story body
-          for (final paragraph in story.paragraphs) ...[
-            Text(
-              paragraph,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontSize: bodySize,
-                height: 1.72,
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-
-          // Moral card
+          // Moral callout card
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: colors.primaryContainer.withValues(alpha: 0.55),
+              color: parchment,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: colors.primary.withValues(alpha: 0.25),
+                color: KadhoraColors.marigoldGold.withValues(alpha: 0.65),
+                width: 1.2,
               ),
             ),
             child: Column(
@@ -256,12 +300,13 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.lightbulb_outline, color: colors.primary, size: 20),
+                    Icon(Icons.auto_awesome_rounded,
+                        color: primaryAccent, size: 19),
                     const SizedBox(width: 8),
                     Text(
                       strings.moralTitle,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: colors.primary,
+                        color: primaryAccent,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.3,
                       ),
@@ -271,11 +316,11 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 const SizedBox(height: 10),
                 Text(
                   story.displayMoral(_activeLanguageCode),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: bodySize * 0.94,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: bodySize * 0.96,
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w600,
-                    height: 1.45,
+                    height: 1.5,
                   ),
                 ),
               ],
@@ -283,24 +328,29 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Cultural heritage note
+          // Cultural heritage note card
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: colors.secondaryContainer.withValues(alpha: 0.45),
+              color: cardColor,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.temple_hindu_outlined, color: colors.secondary, size: 20),
+                    const Icon(
+                      Icons.temple_hindu_outlined,
+                      color: KadhoraColors.terracottaOchre,
+                      size: 19,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       strings.culturalNoteTitle,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: colors.secondary,
+                        color: KadhoraColors.terracottaOchre,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -309,26 +359,72 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 const SizedBox(height: 10),
                 Text(
                   story.culturalNote,
-                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: muted,
+                    height: 1.58,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
 
-          // Completion action
           FilledButton.icon(
             onPressed: () => state.toggleCompleted(story.id),
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 15),
             ),
             icon: Icon(
-              isCompleted ? Icons.check_circle : Icons.check_circle_outline,
+              isCompleted
+                  ? Icons.check_circle_rounded
+                  : Icons.check_circle_outline_rounded,
             ),
             label: Text(
               isCompleted ? strings.completedLabel : strings.markCompleted,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaBadge extends StatelessWidget {
+  const _MetaBadge({this.icon, required this.label});
+
+  final IconData? icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: isDark ? KadhoraColors.darkSurface : KadhoraColors.parchment,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark
+              ? KadhoraColors.darkBorder
+              : KadhoraColors.borderParchment,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: KadhoraColors.terracottaOchre),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: isDark
+                      ? KadhoraColors.darkText
+                      : KadhoraColors.inkEspresso,
+                  fontWeight: FontWeight.w600,
+                ),
           ),
         ],
       ),

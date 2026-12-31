@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/app_language.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_state_scope.dart';
+import '../widgets/kadhora_ornament.dart';
+import '../widgets/section_header.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -38,28 +41,41 @@ class SettingsScreen extends StatelessWidget {
     final state = AppStateScope.of(context);
     final strings = state.strings;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? KadhoraColors.darkCard : KadhoraColors.cardWhite;
+    final borderColor =
+        isDark ? KadhoraColors.darkBorder : KadhoraColors.borderParchment;
+
+    Widget framedCard(Widget child) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor),
+          boxShadow: isDark ? null : KadhoraColors.softShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          strings.navSettings,
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
+        title: Text(strings.navSettings, style: theme.textTheme.titleLarge),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
         children: [
-          Text(
-            strings.settingsLanguage,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-            ),
+          SectionHeader(
+            title: strings.settingsLanguage,
+            padding: const EdgeInsets.only(bottom: 10),
           ),
-          const SizedBox(height: 10),
-          Card(
-            child: Padding(
+          framedCard(
+            Padding(
               padding: const EdgeInsets.all(14),
               child: Wrap(
                 spacing: 8,
@@ -75,18 +91,14 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
-          Text(
-            strings.settingsAppearance,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-            ),
+          SectionHeader(
+            title: strings.settingsAppearance,
+            padding: const EdgeInsets.only(bottom: 10),
           ),
-          const SizedBox(height: 10),
-          Card(
-            child: Padding(
+          framedCard(
+            Padding(
               padding: const EdgeInsets.all(14),
               child: SegmentedButton<ThemeMode>(
                 segments: const [
@@ -115,19 +127,15 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
-          Text(
-            strings.settingsReaderText,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-            ),
+          SectionHeader(
+            title: strings.settingsReaderText,
+            padding: const EdgeInsets.only(bottom: 10),
           ),
-          const SizedBox(height: 10),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          framedCard(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -146,47 +154,51 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       const Text(
                         'A',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     'Preview: Ancient stories carry timeless wisdom across generations.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    style: theme.textTheme.bodyLarge?.copyWith(
                       fontSize: 15 * state.fontScale,
+                      height: 1.5,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 22),
 
-          Text(
-            strings.settingsAbout,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-            ),
+          const KadhoraOrnamentDivider(
+            padding: EdgeInsets.symmetric(vertical: 18),
           ),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
+
+          SectionHeader(
+            title: strings.settingsAbout,
+            padding: const EdgeInsets.only(bottom: 10),
+          ),
+          framedCard(
+            Column(
               children: [
                 const ListTile(
-                  leading: Icon(Icons.auto_stories_outlined),
+                  leading: KadhoraBrandMark(size: 38),
                   title: Text(AppConstants.appName),
                   subtitle: Text(AppConstants.appTagline),
                 ),
                 const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.verified_outlined),
-                  title: const Text('Application ID'),
-                  subtitle: const Text(AppConstants.applicationId),
+                const ListTile(
+                  leading: Icon(Icons.verified_outlined,
+                      color: KadhoraColors.terracottaOchre),
+                  title: Text('Application ID'),
+                  subtitle: Text(AppConstants.applicationId),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.translate_outlined),
+                  leading: const Icon(Icons.translate_rounded,
+                      color: KadhoraColors.terracottaOchre),
                   title: const Text('Collection'),
                   subtitle: Text(
                     '${state.allStories.length} Indian folk stories · ${AppLanguage.supported.length} languages · v${AppConstants.version}',
@@ -194,10 +206,14 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.restore_outlined, color: colors.error),
+                  leading: const Icon(Icons.restore_rounded,
+                      color: KadhoraColors.templeCrimson),
                   title: Text(
                     strings.settingsReset,
-                    style: TextStyle(color: colors.error),
+                    style: const TextStyle(
+                      color: KadhoraColors.templeCrimson,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   onTap: () => _confirmReset(context),
                 ),

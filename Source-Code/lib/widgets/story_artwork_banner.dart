@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/story.dart';
+import '../theme/app_theme.dart';
 
+/// Curated editorial artwork panel using restrained heritage tones and subtle
+/// geometric linework rather than heavy multi-color gradients.
 class StoryArtworkBanner extends StatelessWidget {
   const StoryArtworkBanner({
     super.key,
@@ -16,59 +19,65 @@ class StoryArtworkBanner extends StatelessWidget {
   final BorderRadius borderRadius;
   final bool showRegionBadge;
 
+  static const List<Color> _surfaceCycle = [
+    KadhoraColors.templeCrimson,
+    KadhoraColors.terracottaOchre,
+    Color(0xFF5C4028),
+    Color(0xFF6B3529),
+    Color(0xFF8C5327),
+  ];
+
+  Color _heritageTone(Story story) {
+    final index = story.id.codeUnits.fold<int>(0, (a, b) => a + b) %
+        _surfaceCycle.length;
+    return _surfaceCycle[index];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final baseTone = _heritageTone(story);
+    final isLarge = height >= 160;
+
     return ClipRRect(
       borderRadius: borderRadius,
       child: Container(
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              story.accentColor,
-              story.secondaryColor,
-            ],
+          color: baseTone,
+          border: Border.all(
+            color: KadhoraColors.marigoldGold.withValues(alpha: 0.25),
+            width: 1,
           ),
         ),
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            Positioned(
-              right: -24,
-              top: -24,
+            // Subtle architectural mandala rings (low-contrast linework)
+            CustomPaint(
+              painter: _HeritageArchPainter(
+                strokeColor: KadhoraColors.ivoryCanvas.withValues(alpha: 0.14),
+                goldColor: KadhoraColors.marigoldGold.withValues(alpha: 0.28),
+              ),
+            ),
+            // Centered framed emblem
+            Center(
               child: Container(
-                width: height * 0.9,
-                height: height * 0.9,
+                width: isLarge ? 74 : (height <= 80 ? 40 : 48),
+                height: isLarge ? 74 : (height <= 80 ? 40 : 48),
                 decoration: BoxDecoration(
+                  color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    width: 2,
+                    color: KadhoraColors.marigoldGold.withValues(alpha: 0.55),
+                    width: 1.2,
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              right: -4,
-              top: -4,
-              child: Container(
-                width: height * 0.55,
-                height: height * 0.55,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.12),
+                child: Icon(
+                  story.icon,
+                  color: KadhoraColors.ivoryCanvas,
+                  size: isLarge ? 36 : (height <= 80 ? 20 : 24),
                 ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              bottom: 14,
-              child: Icon(
-                story.icon,
-                color: Colors.white.withValues(alpha: 0.92),
-                size: height >= 160 ? 44 : 32,
               ),
             ),
             if (showRegionBadge)
@@ -76,17 +85,18 @@ class StoryArtworkBanner extends StatelessWidget {
                 left: 12,
                 top: 12,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.28),
+                    color: KadhoraColors.ivoryCanvas.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: KadhoraColors.borderParchment),
                   ),
                   child: Text(
                     story.state,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      color: KadhoraColors.inkEspresso,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.2,
                     ),
                   ),
@@ -97,4 +107,43 @@ class StoryArtworkBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HeritageArchPainter extends CustomPainter {
+  const _HeritageArchPainter({
+    required this.strokeColor,
+    required this.goldColor,
+  });
+
+  final Color strokeColor;
+  final Color goldColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final framePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final accentPaint = Paint()
+      ..color = goldColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final insetRect = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(insetRect, const Radius.circular(12)),
+      framePaint,
+    );
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide * 0.44;
+    canvas.drawCircle(center, radius, framePaint);
+    canvas.drawCircle(center, radius * 1.24, accentPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeritageArchPainter oldDelegate) =>
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.goldColor != goldColor;
 }

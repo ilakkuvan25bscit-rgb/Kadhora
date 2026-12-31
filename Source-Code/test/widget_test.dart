@@ -7,6 +7,7 @@ import 'package:kadhora/data/stories_data.dart';
 import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
 import 'package:kadhora/providers/app_state.dart';
+import 'package:kadhora/theme/app_theme.dart';
 
 void main() {
   group('KADHORA catalog & languages', () {
@@ -28,6 +29,18 @@ void main() {
         expect(StoriesData.byLanguage(lang.code), isNotEmpty,
             reason: 'Expected stories for ${lang.code}');
       }
+    });
+
+    test('defines exact KADHORA visual design system palette tokens', () {
+      expect(KadhoraColors.ivoryCanvas.toARGB32(), 0xFFFFF9ED);
+      expect(KadhoraColors.parchment.toARGB32(), 0xFFF7EBD8);
+      expect(KadhoraColors.marigoldGold.toARGB32(), 0xFFE8B437);
+      expect(KadhoraColors.templeCrimson.toARGB32(), 0xFF8F3026);
+      expect(KadhoraColors.terracottaOchre.toARGB32(), 0xFFB76B38);
+      expect(KadhoraColors.inkEspresso.toARGB32(), 0xFF302820);
+      expect(KadhoraColors.mutedTaupe.toARGB32(), 0xFF81766A);
+      expect(KadhoraColors.cardWhite.toARGB32(), 0xFFFFFFFF);
+      expect(KadhoraColors.borderParchment.toARGB32(), 0xFFE9DFCF);
     });
 
     test('AppState filters, bookmarks, and tracks completion', () async {
@@ -111,9 +124,9 @@ void main() {
       );
       expect(culturalFinder, findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.bookmark_border));
+      await tester.tap(find.byIcon(Icons.bookmark_border_rounded));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.bookmark), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
     });
 
     testWidgets('Switching language updates navigation labels', (tester) async {
