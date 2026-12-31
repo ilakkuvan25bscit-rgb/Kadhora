@@ -218,6 +218,40 @@ void main() {
       expect(auth.loadActiveSession(), isNull);
     });
 
+    test('StorageService handles schema, corruption recovery, and snapshot backup',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'kadhora_language_code': 'unsupported_lang',
+        'kadhora_bookmarks': ['the-clever-rabbit', 'non-existent-story-id'],
+        'kadhora_reading_progress': '{broken json',
+        'kadhora_quiz_results': 'not-valid-json',
+        'kadhora_recent_stories': [
+          'the-clever-rabbit',
+          'the-clever-rabbit',
+          'stale-id',
+        ],
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      await storage.ensureSchema();
+
+      expect(storage.schemaVersion, 1);
+      expect(storage.loadLanguageCode(), 'en');
+      expect(storage.loadBookmarks(), {'the-clever-rabbit'});
+      expect(storage.loadRecentStories(), ['the-clever-rabbit']);
+      expect(storage.loadReadingProgress(), isEmpty);
+      expect(storage.loadQuizResults(), isEmpty);
+
+      final summary = storage.createSnapshotSummary();
+      expect(summary.schemaVersion, 1);
+      expect(summary.bookmarkCount, 1);
+      expect(summary.recentCount, 1);
+
+      final backup = storage.exportBackupJson();
+      expect(backup, contains('com.kadhora.folkstories'));
+      expect(backup, contains('the-clever-rabbit'));
+    });
+
     test('Profile display name update and offline cache sync persist', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
