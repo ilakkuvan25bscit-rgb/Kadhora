@@ -505,6 +505,8 @@ void main() {
       );
       expect(state.quizResultFor('the-clever-rabbit')?.bestScore, 2);
       expect(state.quizResultFor('the-clever-rabbit')?.attempts, 2);
+      expect(state.quizHistory.length, 1);
+      expect(state.quizHistory.first.storyId, 'the-clever-rabbit');
     });
 
     testWidgets('QuizScreen validates answers, shows feedback, score, and retry',
@@ -550,12 +552,17 @@ void main() {
 
       expect(find.text('Heritage Scholar'), findsOneWidget);
       expect(find.text('3 / 3'), findsWidgets);
+      expect(find.text('Answer Review'), findsOneWidget);
       expect(state.quizResultFor(story.id)?.bestScore, 3);
 
-      // Retry resets quiz to Question 1
+      // Retry resets quiz to Question 1 and verify incorrect-answer feedback
       await tester.tap(find.text('Retry quiz'));
       await tester.pumpAndSettle();
       expect(find.text('Question 1 of 3'), findsOneWidget);
+      final wrongIdx = (questions[0].correctIndex + 1) % 4;
+      await tester.tap(find.text(questions[0].options[wrongIdx]));
+      await tester.pumpAndSettle();
+      expect(find.text('Not quite right'), findsOneWidget);
     });
 
     testWidgets('App shell renders navigation and switches tabs', (tester) async {
