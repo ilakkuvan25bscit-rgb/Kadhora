@@ -15,6 +15,7 @@ import 'package:kadhora/routes/app_routes.dart';
 import 'package:kadhora/services/auth_service.dart';
 import 'package:kadhora/services/storage_service.dart';
 import 'package:kadhora/theme/app_theme.dart';
+import 'package:kadhora/widgets/pressable_scale.dart';
 
 void main() {
   group('KADHORA catalog & languages', () {
@@ -748,6 +749,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NavigationRail), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('PressableScale responds to press and respects reduced motion',
+        (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PressableScale(
+              child: ElevatedButton(
+                onPressed: () => tapped = true,
+                child: const Text('Tap me'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(AnimatedScale), findsOneWidget);
+      await tester.tap(find.text('Tap me'));
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+
+      // Reduced motion disables AnimatedScale wrapper
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            home: Scaffold(
+              body: PressableScale(
+                child: Text('Static'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(AnimatedScale), findsNothing);
+      expect(find.text('Static'), findsOneWidget);
     });
 
     testWidgets('Switching language updates navigation labels', (tester) async {
