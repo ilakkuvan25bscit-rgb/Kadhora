@@ -7,6 +7,7 @@ import '../models/story_collection.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../utils/image_precacher.dart';
 import '../widgets/app_state_scope.dart';
 import '../widgets/kadhora_ornament.dart';
 import '../widgets/language_chip_bar.dart';
@@ -23,6 +24,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  bool _scheduledPrecache = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_scheduledPrecache) {
+      _scheduledPrecache = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          StoryImagePrecacher.precacheFeatured(context);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
