@@ -29,9 +29,11 @@ class KadhoraApp extends StatefulWidget {
 }
 
 class _KadhoraAppState extends State<KadhoraApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AppState _appState;
   late final bool _ownsState;
   late bool _showingSplash;
+  bool _wasAuthenticated = false;
 
   @override
   void initState() {
@@ -39,10 +41,25 @@ class _KadhoraAppState extends State<KadhoraApp> {
     _ownsState = widget.state == null;
     _appState = widget.state ?? AppState();
     _showingSplash = widget.showSplash;
+    _wasAuthenticated = _appState.isAuthenticated;
+    _appState.addListener(_onAppStateChanged);
+  }
+
+  void _onAppStateChanged() {
+    final nowAuth = _appState.isAuthenticated;
+    if (_wasAuthenticated && !nowAuth) {
+      // Clear any pushed reader/quiz/collections routes on logout so no stale
+      // screen remains above AuthScreen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      });
+    }
+    _wasAuthenticated = nowAuth;
   }
 
   @override
   void dispose() {
+    _appState.removeListener(_onAppStateChanged);
     if (_ownsState) {
       _appState.dispose();
     }
@@ -65,6 +82,7 @@ class _KadhoraAppState extends State<KadhoraApp> {
           ];
 
           return MaterialApp(
+            navigatorKey: _navigatorKey,
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
@@ -92,46 +110,54 @@ class _KadhoraAppState extends State<KadhoraApp> {
                         final borderColor = isDark
                             ? KadhoraColors.darkBorder
                             : KadhoraColors.borderParchment;
-                        return Scaffold(
-                          body: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(opacity: animation, child: child),
-                            child: screens[_appState.selectedTabIndex],
-                          ),
-                          bottomNavigationBar: Container(
-                            decoration: BoxDecoration(
-                              border: Border(top: BorderSide(color: borderColor)),
+                        return PopScope(
+                          canPop: _appState.selectedTabIndex == 0,
+                          onPopInvokedWithResult: (didPop, _) {
+                            if (!didPop && _appState.selectedTabIndex != 0) {
+                              _appState.setSelectedTab(0);
+                            }
+                          },
+                          child: Scaffold(
+                            body: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 240),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              transitionBuilder: (child, animation) =>
+                                  FadeTransition(opacity: animation, child: child),
+                              child: screens[_appState.selectedTabIndex],
                             ),
-                            child: NavigationBar(
-                              selectedIndex: _appState.selectedTabIndex,
-                              onDestinationSelected: _appState.setSelectedTab,
-                              destinations: [
-                                NavigationDestination(
-                                  icon: const Icon(Icons.home_outlined),
-                                  selectedIcon: const Icon(Icons.home_rounded),
-                                  label: strings.navHome,
-                                ),
-                                NavigationDestination(
-                                  icon: const Icon(Icons.auto_stories_outlined),
-                                  selectedIcon:
-                                      const Icon(Icons.auto_stories_rounded),
-                                  label: strings.navLibrary,
-                                ),
-                                NavigationDestination(
-                                  icon: const Icon(Icons.bookmarks_outlined),
-                                  selectedIcon:
-                                      const Icon(Icons.bookmarks_rounded),
-                                  label: strings.navSaved,
-                                ),
-                                NavigationDestination(
-                                  icon: const Icon(Icons.tune_outlined),
-                                  selectedIcon: const Icon(Icons.tune_rounded),
-                                  label: strings.navSettings,
-                                ),
-                              ],
+                            bottomNavigationBar: Container(
+                              decoration: BoxDecoration(
+                                border: Border(top: BorderSide(color: borderColor)),
+                              ),
+                              child: NavigationBar(
+                                selectedIndex: _appState.selectedTabIndex,
+                                onDestinationSelected: _appState.setSelectedTab,
+                                destinations: [
+                                  NavigationDestination(
+                                    icon: const Icon(Icons.home_outlined),
+                                    selectedIcon: const Icon(Icons.home_rounded),
+                                    label: strings.navHome,
+                                  ),
+                                  NavigationDestination(
+                                    icon: const Icon(Icons.auto_stories_outlined),
+                                    selectedIcon:
+                                        const Icon(Icons.auto_stories_rounded),
+                                    label: strings.navLibrary,
+                                  ),
+                                  NavigationDestination(
+                                    icon: const Icon(Icons.bookmarks_outlined),
+                                    selectedIcon:
+                                        const Icon(Icons.bookmarks_rounded),
+                                    label: strings.navSaved,
+                                  ),
+                                  NavigationDestination(
+                                    icon: const Icon(Icons.tune_outlined),
+                                    selectedIcon: const Icon(Icons.tune_rounded),
+                                    label: strings.navSettings,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
