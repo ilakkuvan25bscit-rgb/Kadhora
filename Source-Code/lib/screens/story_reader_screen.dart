@@ -29,6 +29,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   late String _activeLanguageCode;
   bool _languageInitialized = false;
   double _liveProgress = 0.0;
+  bool _showScrollTop = false;
 
   @override
   void didChangeDependencies() {
@@ -60,12 +61,64 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final maxExtent = _scrollController.position.maxScrollExtent;
     if (maxExtent <= 0) return;
     final fraction = (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
-    if ((fraction - _liveProgress).abs() >= 0.02) {
-      setState(() => _liveProgress = fraction);
+    final shouldShowTop = _scrollController.offset > 280;
+    if ((fraction - _liveProgress).abs() >= 0.02 ||
+        shouldShowTop != _showScrollTop) {
+      setState(() {
+        _liveProgress = fraction;
+        _showScrollTop = shouldShowTop;
+      });
     }
     if (fraction > 0.25) {
       AppStateScope.of(context).updateReadingProgress(widget.story.id, fraction);
     }
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _toggleBookmarkWithFeedback(Story story) async {
+    final state = AppStateScope.of(context);
+    final wasBookmarked = state.isBookmarked(story.id);
+    await state.toggleBookmark(story.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            wasBookmarked
+                ? 'Removed "${story.title}" from saved'
+                : 'Saved "${story.title}" for offline reading',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<void> _toggleCompletedWithFeedback(Story story) async {
+    final state = AppStateScope.of(context);
+    final wasCompleted = state.isCompleted(story.id);
+    await state.toggleCompleted(story.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            wasCompleted
+                ? 'Marked as unread'
+                : 'Completed "${story.title}" — well read!',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   @override
@@ -235,7 +288,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
           ),
           IconButton(
             tooltip: strings.bookmarksTab,
-            onPressed: () => state.toggleBookmark(story.id),
+            onPressed: () => _toggleBookmarkWithFeedback(story),
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
               child: Icon(
@@ -256,6 +309,19 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             backgroundColor: borderColor,
             valueColor: AlwaysStoppedAnimation(primaryAccent),
           ),
+        ),
+      ),
+      floatingActionButton: AnimatedScale(
+        scale: _showScrollTop ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutBack,
+        child: FloatingActionButton.small(
+          tooltip: 'Back to top',
+          backgroundColor: primaryAccent,
+          foregroundColor:
+              isDark ? KadhoraColors.inkEspresso : KadhoraColors.ivoryCanvas,
+          onPressed: _scrollToTop,
+          child: const Icon(Icons.keyboard_arrow_up_rounded),
         ),
       ),
       body: Align(
@@ -520,7 +586,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               const SizedBox(height: 22),
 
               FilledButton.icon(
-                onPressed: () => state.toggleCompleted(story.id),
+                onPressed: () => _toggleCompletedWithFeedback(story),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
