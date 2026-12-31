@@ -34,6 +34,11 @@ const List<Story> storiesPart3 = [
         subtitle: 'வாய்மையின் வலிமையைப் பாடும் கன்னட நாட்டுப்புறக் கதை.',
         moral: 'உண்மை எப்போதும் வெல்லும்.',
       ),
+      'te': LocalizedStoryText(
+        title: 'పుణ్యకోటి — సత్యవంతమైన ఆవు',
+        subtitle: 'సత్యం యొక్క శక్తిని చాటే కన్నడ జానపద గీతం.',
+        moral: 'సత్యానికి ఎప్పుడూ అపజయం ఉండదు.',
+      ),
     },
     paragraphs: [
       'In the green hills of Karnata stood a peaceful cowshed tended by a kind cowherd. Among the herd grazed Punyakoti, a gentle white cow loved for her honesty and tenderness toward her newborn calf.',
@@ -105,6 +110,11 @@ const List<Story> storiesPart3 = [
         title: 'மகாபலி மன்னனும் ஓணம் திருநாளும்',
         subtitle: 'சமத்துவமும் அன்பும் நிறைந்த பொற்காலக் கதை.',
         moral: 'அனைவரும் சமம் என்ற எண்ணமே சிறந்த ஆட்சி.',
+      ),
+      'kn': LocalizedStoryText(
+        title: 'ಮಹಾಬಲಿ ಮತ್ತು ಓಣಂ ಸಂಭ್ರಮ',
+        subtitle: 'ಸಮಾನತೆ ಮತ್ತು ಪ್ರೀತಿಯ ಸಂಕೇತವಾದ ಮಹಾರಾಜ.',
+        moral: 'ಸಮಾನತೆ ಮತ್ತು ಕರುಣೆಯೇ ನಿಜವಾದ ಶ್ರೇಷ್ಠತೆ.',
       ),
     },
     paragraphs: [
@@ -243,6 +253,11 @@ const List<Story> storiesPart3 = [
         subtitle: 'ঠাকুরমার ঝুলির চিরসবুজ রূপকথা।',
         moral: 'ভালোবাসা ও ধৈর্য অন্ধকার ভেদ করে আলো নিয়ে আসে।',
       ),
+      'hi': LocalizedStoryText(
+        title: 'सात भाई चम्पा',
+        subtitle: 'भाई-बहन के अटूट प्रेम की लोक कथा।',
+        moral: 'सच्चा प्रेम और धैर्य अंधकार के बाद प्रकाश लाता है।',
+      ),
     },
     paragraphs: [
       'In a quiet palace garden beside a silver lily pond bloomed seven radiant champa flowers and one shy parul blossom. Whenever the wind whispered across the courtyard, the flowers seemed to hum softly like voices waiting to be remembered.',
@@ -351,6 +366,11 @@ const List<Story> storiesPart3 = [
         title: 'गोदावरीचा नावाडी',
         subtitle: 'संयम आणि प्रामाणिकपणाची नदीकथा.',
         moral: 'शांत संयम कठीण प्रवाहातही सुरक्षित किनारा दाखवतो.',
+      ),
+      'hi': LocalizedStoryText(
+        title: 'गोदावरी का नाविक',
+        subtitle: 'धैर्य और ईमानदारी की नदी कथा।',
+        moral: 'स्थिर धैर्य हमें सबसे तेज़ धाराओं से भी सुरक्षित पार ले जाता है।',
       ),
     },
     paragraphs: [
