@@ -8,12 +8,15 @@ import 'package:kadhora/core/app_strings.dart';
 import 'package:kadhora/data/quiz_data.dart';
 import 'package:kadhora/data/stories_data.dart';
 import 'package:kadhora/models/app_language.dart';
+import 'package:kadhora/models/reading_progress.dart';
 import 'package:kadhora/models/story.dart';
 import 'package:kadhora/models/story_collection.dart';
+import 'package:kadhora/models/story_quiz.dart';
 import 'package:kadhora/providers/app_state.dart';
 import 'package:kadhora/routes/app_routes.dart';
 import 'package:kadhora/services/auth_service.dart';
 import 'package:kadhora/services/storage_service.dart';
+import 'package:kadhora/services/sync_merge_service.dart';
 import 'package:kadhora/theme/app_theme.dart';
 import 'package:kadhora/widgets/pressable_scale.dart';
 
@@ -334,6 +337,64 @@ void main() {
       expect(auth.loadActiveSession(), isNotNull);
       await auth.signOut();
       expect(auth.loadActiveSession(), isNull);
+    });
+
+    test('SyncMergeService resolves conflicts without losing local user data',
+        () {
+      final t1 = DateTime(2026, 12, 1);
+      final t2 = DateTime(2026, 12, 2);
+
+      final report = SyncMergeService.reconcileSnapshot(
+        localBookmarks: {'the-clever-rabbit', 'invalid-id'},
+        remoteBookmarks: {'the-clever-rabbit', 'birbal-khichdi'},
+        localCompleted: {'the-clever-rabbit'},
+        remoteCompleted: {'the-monkey-and-the-crocodile'},
+        localProgress: {
+          'the-clever-rabbit': ReadingProgress(
+            storyId: 'the-clever-rabbit',
+            fraction: 0.85,
+            completed: false,
+            updatedAt: t2,
+          ),
+        },
+        remoteProgress: {
+          'the-clever-rabbit': ReadingProgress(
+            storyId: 'the-clever-rabbit',
+            fraction: 0.30, // stale lower progress must not overwrite local
+            completed: true, // completed flag must be preserved
+            updatedAt: t1,
+          ),
+        },
+        localQuizzes: {
+          'the-clever-rabbit': QuizResult(
+            storyId: 'the-clever-rabbit',
+            bestScore: 3,
+            totalQuestions: 3,
+            attempts: 2,
+            updatedAt: t1,
+          ),
+        },
+        remoteQuizzes: {
+          'the-clever-rabbit': QuizResult(
+            storyId: 'the-clever-rabbit',
+            bestScore: 1, // lower score must not overwrite local best
+            totalQuestions: 3,
+            attempts: 4, // higher attempt count preserved
+            updatedAt: t2,
+          ),
+        },
+      );
+
+      expect(report.mergedBookmarks, {'the-clever-rabbit', 'birbal-khichdi'});
+      expect(report.mergedCompleted, {
+        'the-clever-rabbit',
+        'the-monkey-and-the-crocodile',
+      });
+      expect(report.mergedProgress['the-clever-rabbit']?.completed, isTrue);
+      expect(report.mergedProgress['the-clever-rabbit']?.fraction, 1.0);
+      expect(report.mergedQuizzes['the-clever-rabbit']?.bestScore, 3);
+      expect(report.mergedQuizzes['the-clever-rabbit']?.attempts, 4);
+      expect(report.conflictsResolved, 2);
     });
 
     test('StorageService handles schema, corruption recovery, and snapshot backup',
