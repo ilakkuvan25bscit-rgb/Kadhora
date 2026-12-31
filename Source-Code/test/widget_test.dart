@@ -87,8 +87,23 @@ void main() {
   });
 
   group('KADHORA widget tests', () {
+    testWidgets('Splash screen displays festival lockup and transitions home',
+        (tester) async {
+      await tester.pumpWidget(const KadhoraApp(showSplash: true));
+      await tester.pump(const Duration(milliseconds: 1200));
+
+      expect(find.text('K'), findsOneWidget);
+      expect(find.text('KADHORA'), findsOneWidget);
+      expect(find.text('30 Folk Stories  ·  8 Languages'), findsOneWidget);
+      expect(find.text('INDIAN FOLK STORIES & CULTURAL HERITAGE'), findsOneWidget);
+
+      await tester.tap(find.text('KADHORA'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stories'), findsOneWidget);
+    });
+
     testWidgets('App shell renders navigation and switches tabs', (tester) async {
-      await tester.pumpWidget(const KadhoraApp());
+      await tester.pumpWidget(const KadhoraApp(showSplash: false));
       expect(find.text('KADHORA'), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Stories'), findsOneWidget);
@@ -116,7 +131,7 @@ void main() {
 
     testWidgets('Opening a story displays reader and toggles bookmark', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(KadhoraApp(state: state));
+      await tester.pumpWidget(KadhoraApp(state: state, showSplash: false));
 
       await tester.tap(find.text('Read story'));
       await tester.pumpAndSettle();
@@ -144,7 +159,7 @@ void main() {
 
     testWidgets('Switching language updates navigation labels', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(KadhoraApp(state: state));
+      await tester.pumpWidget(KadhoraApp(state: state, showSplash: false));
 
       await state.setLanguage('ta');
       await tester.pumpAndSettle();
