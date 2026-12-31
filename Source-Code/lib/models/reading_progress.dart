@@ -34,9 +34,13 @@ class ReadingProgress {
   }
 
   factory ReadingProgress.fromJson(Map<String, dynamic> json) {
+    final rawFraction = (json['fraction'] as num?)?.toDouble() ?? 0.0;
+    final safeFraction = (rawFraction.isNaN || rawFraction.isInfinite)
+        ? 0.0
+        : rawFraction.clamp(0.0, 1.0);
     return ReadingProgress(
       storyId: json['storyId'] as String? ?? '',
-      fraction: (json['fraction'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.0,
+      fraction: safeFraction,
       completed: json['completed'] as bool? ?? false,
       updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),

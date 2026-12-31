@@ -153,8 +153,10 @@ class SettingsScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Offline cache verified and synchronized.'),
+        SnackBar(
+          content: Text(
+            state.lastSyncError ?? 'Offline cache verified and synchronized.',
+          ),
         ),
       );
   }
@@ -454,7 +456,9 @@ class SettingsScreen extends StatelessWidget {
                           color: KadhoraColors.terracottaOchre,
                         ),
                   title: const Text('Sync & verify local cache'),
-                  subtitle: Text(_formatSyncTime(state.lastSyncedAt)),
+                  subtitle: Text(
+                    state.lastSyncError ?? _formatSyncTime(state.lastSyncedAt),
+                  ),
                   onTap: state.isSyncing ? null : () => _syncCache(context),
                 ),
               ],

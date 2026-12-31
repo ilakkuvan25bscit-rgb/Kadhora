@@ -38,12 +38,20 @@ class QuizResult {
         'updatedAt': updatedAt.toIso8601String(),
       };
 
-  factory QuizResult.fromJson(Map<String, dynamic> json) => QuizResult(
-        storyId: json['storyId'] as String? ?? '',
-        bestScore: (json['bestScore'] as num?)?.toInt() ?? 0,
-        totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 3,
-        attempts: (json['attempts'] as num?)?.toInt() ?? 1,
-        updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0),
-      );
+  factory QuizResult.fromJson(Map<String, dynamic> json) {
+    final rawTotal = (json['totalQuestions'] as num?)?.toInt() ?? 3;
+    final safeTotal = rawTotal < 1 ? 3 : rawTotal;
+    final rawBest = (json['bestScore'] as num?)?.toInt() ?? 0;
+    final safeBest = rawBest.clamp(0, safeTotal);
+    final rawAttempts = (json['attempts'] as num?)?.toInt() ?? 1;
+    final safeAttempts = rawAttempts < 1 ? 1 : rawAttempts;
+    return QuizResult(
+      storyId: json['storyId'] as String? ?? '',
+      bestScore: safeBest,
+      totalQuestions: safeTotal,
+      attempts: safeAttempts,
+      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
 }
