@@ -96,6 +96,29 @@ void main() {
       expect(find.text('3 / 30'), findsOneWidget);
     });
 
+    test('every one of the 30 stories passes full content integrity checks', () {
+      expect(StoriesData.all.length, 30);
+      final supportedCodes = AppLanguage.supported.map((l) => l.code).toSet();
+      final titles = <String>{};
+      for (final story in StoriesData.all) {
+        expect(story.id, isNotEmpty);
+        expect(titles.add(story.title), isTrue,
+            reason: 'Duplicate title: ${story.title}');
+        expect(story.subtitle, isNotEmpty);
+        expect(story.region, isNotEmpty);
+        expect(story.state, isNotEmpty);
+        expect(story.moral, isNotEmpty);
+        expect(story.culturalNote, isNotEmpty);
+        expect(story.originEra, isNotEmpty);
+        expect(story.readingTimeMinutes, greaterThan(0));
+        expect(story.paragraphs.length, greaterThanOrEqualTo(3),
+            reason: 'Expected rich narrative for ${story.id}');
+        expect(story.tags, isNotEmpty);
+        expect(supportedCodes.contains(story.originLanguageCode), isTrue,
+            reason: 'Unsupported origin language on ${story.id}');
+      }
+    });
+
     test('contains exactly 30 unique Indian folk stories', () {
       expect(StoriesData.all.length, 30);
       final ids = StoriesData.all.map((s) => s.id).toSet();
