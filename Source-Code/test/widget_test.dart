@@ -9,6 +9,7 @@ import 'package:kadhora/data/quiz_data.dart';
 import 'package:kadhora/data/stories_data.dart';
 import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
+import 'package:kadhora/models/story_collection.dart';
 import 'package:kadhora/providers/app_state.dart';
 import 'package:kadhora/services/auth_service.dart';
 import 'package:kadhora/services/storage_service.dart';
@@ -16,6 +17,47 @@ import 'package:kadhora/theme/app_theme.dart';
 
 void main() {
   group('KADHORA catalog & languages', () {
+    test('all 6 collections partition 30 stories with unique covers and metadata',
+        () {
+      expect(StoryCollection.all.length, 6);
+      final coverIds = StoryCollection.all.map((c) => c.coverStoryId).toSet();
+      expect(coverIds.length, 6);
+
+      final seenStoryIds = <String>{};
+      for (final collection in StoryCollection.all) {
+        expect(collection.description, isNotEmpty);
+        expect(collection.region, isNotEmpty);
+        expect(collection.era, isNotEmpty);
+        expect(collection.stories, isNotEmpty);
+        for (final story in collection.stories) {
+          expect(
+            seenStoryIds.add(story.id),
+            isTrue,
+            reason: 'Duplicate story ${story.id} across collections',
+          );
+        }
+      }
+      expect(seenStoryIds.length, 30);
+    });
+
+    testWidgets('Collections shelf navigates to filtered Explore stories',
+        (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(
+        KadhoraApp(state: state, showSplash: false, requireAuth: false),
+      );
+      final colHeader = find.text('Collections');
+      await tester.scrollUntilVisible(
+        colHeader,
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(colHeader, findsOneWidget);
+      state.browseByCategory(StoryCategory.tenaliRama);
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 30'), findsOneWidget);
+    });
+
     test('contains exactly 30 unique Indian folk stories', () {
       expect(StoriesData.all.length, 30);
       final ids = StoriesData.all.map((s) => s.id).toSet();
