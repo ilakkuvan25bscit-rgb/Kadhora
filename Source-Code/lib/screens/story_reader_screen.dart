@@ -12,7 +12,6 @@ import '../widgets/kadhora_ornament.dart';
 import '../widgets/section_header.dart';
 import '../widgets/story_artwork_banner.dart';
 import '../widgets/story_card.dart';
-import 'quiz_screen.dart';
 
 class StoryReaderScreen extends StatefulWidget {
   const StoryReaderScreen({super.key, required this.story});
@@ -602,11 +601,8 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => QuizScreen(story: story),
-                  ),
-                ),
+                onPressed: () =>
+                    Navigator.of(context).push(AppRoutes.openQuiz(story)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   side: BorderSide(

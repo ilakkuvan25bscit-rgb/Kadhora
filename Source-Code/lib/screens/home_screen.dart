@@ -5,7 +5,6 @@ import '../models/app_language.dart';
 import '../models/story.dart';
 import '../models/story_collection.dart';
 import '../routes/app_routes.dart';
-import 'collections_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_state_scope.dart';
@@ -450,11 +449,8 @@ class _HomeScreenState extends State<HomeScreen> {
           SectionHeader(
             title: strings.collections,
             actionLabel: strings.seeAll,
-            onAction: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const CollectionsScreen(),
-              ),
-            ),
+            onAction: () =>
+                Navigator.of(context).push(AppRoutes.openCollections()),
           ),
           const SizedBox(height: 10),
           SizedBox(

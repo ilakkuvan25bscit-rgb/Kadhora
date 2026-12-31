@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../widgets/app_state_scope.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/story_card.dart';
-import 'quiz_screen.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
@@ -183,10 +182,7 @@ class SavedScreen extends StatelessWidget {
                                               trailing: TextButton(
                                                 onPressed: () =>
                                                     Navigator.of(context).push(
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) =>
-                                                        QuizScreen(story: st),
-                                                  ),
+                                                  AppRoutes.openQuiz(st),
                                                 ),
                                                 child: const Text('Retry'),
                                               ),
