@@ -18,6 +18,7 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizScreenState extends State<QuizScreen> {
   late final List<QuizQuestion> _questions;
+  late List<int?> _answers;
   int _currentIndex = 0;
   int? _selectedOption;
   bool _answered = false;
@@ -28,6 +29,7 @@ class _QuizScreenState extends State<QuizScreen> {
   void initState() {
     super.initState();
     _questions = QuizData.forStory(widget.story);
+    _answers = List<int?>.filled(_questions.length, null);
   }
 
   void _selectOption(int index) {
@@ -35,6 +37,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final question = _questions[_currentIndex];
     setState(() {
       _selectedOption = index;
+      _answers[_currentIndex] = index;
       _answered = true;
       if (index == question.correctIndex) {
         _score += 1;
@@ -64,6 +67,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _retryQuiz() {
     setState(() {
+      _answers = List<int?>.filled(_questions.length, null);
       _currentIndex = 0;
       _selectedOption = null;
       _answered = false;
@@ -126,45 +130,78 @@ class _QuizScreenState extends State<QuizScreen> {
       key: ValueKey('q_$_currentIndex'),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              decoration: BoxDecoration(
-                color: isDark ? KadhoraColors.darkSurface : KadhoraColors.parchment,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor),
-              ),
-              child: Text(
-                'Question ${_currentIndex + 1} of ${_questions.length}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: KadhoraColors.terracottaOchre,
-                  fontWeight: FontWeight.w700,
+        // Framed editorial question card
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: borderColor),
+            boxShadow: isDark ? null : KadhoraColors.cardShadow,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? KadhoraColors.darkSurface
+                            : KadhoraColors.parchment,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Text(
+                        'Question ${_currentIndex + 1} of ${_questions.length}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: KadhoraColors.terracottaOchre,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Score: $_score',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: isDark
+                            ? KadhoraColors.marigoldGold
+                            : KadhoraColors.templeCrimson,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 10),
+                Text(
+                  '${widget.story.title} · ${widget.story.state}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+                const KadhoraOrnamentDivider(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                ),
+                Text(
+                  question.prompt,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontSize: 20.5,
+                    height: 1.32,
+                  ),
+                ),
+              ],
             ),
-            const Spacer(),
-            Text(
-              'Score: $_score',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: isDark
-                    ? KadhoraColors.marigoldGold
-                    : KadhoraColors.templeCrimson,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Text(
-          question.prompt,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: 21,
-            height: 1.32,
           ),
         ),
-        const KadhoraOrnamentDivider(
-          padding: EdgeInsets.symmetric(vertical: 16),
-        ),
+        const SizedBox(height: 18),
+
         for (var i = 0; i < question.options.length; i++) ...[
           _OptionTile(
             label: question.options[i],
@@ -223,7 +260,9 @@ class _QuizScreenState extends State<QuizScreen> {
                       Text(
                         question.explanation,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark ? KadhoraColors.darkText : KadhoraColors.inkEspresso,
+                          color: isDark
+                              ? KadhoraColors.darkText
+                              : KadhoraColors.inkEspresso,
                           height: 1.45,
                         ),
                       ),
@@ -271,98 +310,197 @@ class _QuizScreenState extends State<QuizScreen> {
     final borderColor =
         isDark ? KadhoraColors.darkBorder : KadhoraColors.borderParchment;
     final muted = isDark ? KadhoraColors.darkMuted : KadhoraColors.mutedTaupe;
+    final primaryAccent =
+        isDark ? KadhoraColors.marigoldGold : KadhoraColors.templeCrimson;
     final total = _questions.length;
-    final percent = ((_score / total) * 100).round();
-    final best = state.quizResultFor(widget.story.id)?.bestScore ?? _score;
+    final fraction = total <= 0 ? 0.0 : (_score / total).clamp(0.0, 1.0);
+    final percent = (fraction * 100).round();
+    final result = state.quizResultFor(widget.story.id);
+    final best = result?.bestScore ?? _score;
+    final attempts = result?.attempts ?? 1;
     final rank = switch (_score) {
       3 => 'Heritage Scholar',
       2 => 'Story Keeper',
       _ => 'Rising Reader',
     };
 
-    return Center(
+    return SingleChildScrollView(
       key: const ValueKey('quiz_done'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: KadhoraColors.marigoldGold.withValues(alpha: 0.7),
-              width: 1.2,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+      child: Column(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: KadhoraColors.marigoldGold.withValues(alpha: 0.7),
+                width: 1.2,
+              ),
+              boxShadow: isDark ? null : KadhoraColors.cardShadow,
             ),
-            boxShadow: isDark ? null : KadhoraColors.cardShadow,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 78,
-                  height: 78,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? KadhoraColors.darkSurface
-                        : KadhoraColors.parchment,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: KadhoraColors.marigoldGold,
-                      width: 2,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Score Ring
+                  SizedBox(
+                    width: 108,
+                    height: 108,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 108,
+                          height: 108,
+                          child: CircularProgressIndicator(
+                            value: fraction,
+                            strokeWidth: 7,
+                            backgroundColor: borderColor,
+                            valueColor: AlwaysStoppedAnimation(primaryAccent),
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$_score / $total',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 22,
+                                color: primaryAccent,
+                              ),
+                            ),
+                            Text(
+                              '$percent%',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  child: const Icon(
-                    Icons.emoji_events_rounded,
-                    color: KadhoraColors.marigoldGold,
-                    size: 40,
+                  const SizedBox(height: 16),
+                  Text(
+                    rank,
+                    style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  rank,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  widget.story.title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-                const KadhoraOrnamentDivider(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _ScoreStat(label: 'Score', value: '$_score / $total'),
-                    Container(width: 1, height: 34, color: borderColor),
-                    _ScoreStat(label: 'Accuracy', value: '$percent%'),
-                    Container(width: 1, height: 34, color: borderColor),
-                    _ScoreStat(label: 'Best', value: '$best / $total'),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _retryQuiz,
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const Text('Retry quiz'),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.story.title} · Attempt #$attempts',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Back to story'),
+                  const KadhoraOrnamentDivider(
+                    padding: EdgeInsets.symmetric(vertical: 16),
                   ),
-                ),
-              ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _ScoreStat(label: 'Score', value: '$_score / $total'),
+                      Container(width: 1, height: 34, color: borderColor),
+                      _ScoreStat(label: 'Accuracy', value: '$percent%'),
+                      Container(width: 1, height: 34, color: borderColor),
+                      _ScoreStat(label: 'Best', value: '$best / $total'),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _retryQuiz,
+                      icon: const Icon(Icons.replay_rounded),
+                      label: const Text('Retry quiz'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Back to story'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 18),
+
+          // Answer Review Breakdown
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderColor),
+              boxShadow: isDark ? null : KadhoraColors.softShadow,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Answer Review',
+                    style: theme.textTheme.titleMedium?.copyWith(fontSize: 16.5),
+                  ),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < _questions.length; i++) ...[
+                    Builder(
+                      builder: (context) {
+                        final q = _questions[i];
+                        final right = _answers[i] == q.correctIndex;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                right
+                                    ? Icons.check_circle_rounded
+                                    : Icons.cancel_rounded,
+                                size: 18,
+                                color: right
+                                    ? const Color(0xFF15803D)
+                                    : KadhoraColors.templeCrimson,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Q${i + 1}: ${q.prompt}',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                        color: isDark
+                                            ? KadhoraColors.darkText
+                                            : KadhoraColors.inkEspresso,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Answer: ${q.options[q.correctIndex]}',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: muted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    if (i + 1 < _questions.length) const Divider(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -415,7 +553,10 @@ class _OptionTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: stroke, width: (answered && (isCorrectAnswer || selected)) ? 1.5 : 1.0),
+        border: Border.all(
+          color: stroke,
+          width: (answered && (isCorrectAnswer || selected)) ? 1.5 : 1.0,
+        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -456,11 +597,17 @@ class _OptionTile extends StatelessWidget {
                   ),
                 ),
                 if (answered && isCorrectAnswer)
-                  const Icon(Icons.check_circle_rounded,
-                      color: Color(0xFF15803D), size: 20)
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF15803D),
+                    size: 20,
+                  )
                 else if (answered && selected && !isCorrectAnswer)
-                  const Icon(Icons.cancel_rounded,
-                      color: KadhoraColors.templeCrimson, size: 20),
+                  const Icon(
+                    Icons.cancel_rounded,
+                    color: KadhoraColors.templeCrimson,
+                    size: 20,
+                  ),
               ],
             ),
           ),
@@ -490,10 +637,7 @@ class _ScoreStat extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall,
-        ),
+        Text(label, style: theme.textTheme.labelSmall),
       ],
     );
   }
