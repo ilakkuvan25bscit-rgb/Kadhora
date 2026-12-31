@@ -397,6 +397,33 @@ void main() {
       expect(report.conflictsResolved, 2);
     });
 
+    test('ReadingProgress and QuizResult safely clamp corrupted JSON values',
+        () {
+      final nanProgress = ReadingProgress.fromJson({
+        'storyId': 'the-clever-rabbit',
+        'fraction': double.nan,
+        'completed': false,
+        'updatedAt': 'bad-date',
+      });
+      expect(nanProgress.fraction, 0.0);
+
+      final overProgress = ReadingProgress.fromJson({
+        'storyId': 'the-clever-rabbit',
+        'fraction': 4.5,
+      });
+      expect(overProgress.fraction, 1.0);
+
+      final badQuiz = QuizResult.fromJson({
+        'storyId': 'the-clever-rabbit',
+        'bestScore': 99,
+        'totalQuestions': 0,
+        'attempts': -3,
+      });
+      expect(badQuiz.totalQuestions, 3);
+      expect(badQuiz.bestScore, 3);
+      expect(badQuiz.attempts, 1);
+    });
+
     test('StorageService handles schema, corruption recovery, and snapshot backup',
         () async {
       SharedPreferences.setMockInitialValues({
