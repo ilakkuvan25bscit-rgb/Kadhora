@@ -1,7 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'providers/app_state.dart';
+import 'services/storage_service.dart';
 
-void main() {
-  runApp(const RainWaterApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final appState = AppState(storage: StorageService(prefs));
+  runApp(KadhoraApp(state: appState));
 }

@@ -1,0 +1,237 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_constants.dart';
+import '../core/app_strings.dart';
+import '../data/stories_data.dart';
+import '../models/app_language.dart';
+import '../models/reading_progress.dart';
+import '../models/story.dart';
+import '../services/storage_service.dart';
+
+class AppState extends ChangeNotifier {
+  AppState({this._storage}) {
+    if (_storage != null) {
+      _languageCode = _storage.loadLanguageCode();
+      _themeMode = _storage.loadThemeMode();
+      _fontScale = _storage.loadFontScale();
+      _bookmarks = _storage.loadBookmarks();
+      _completedIds = _storage.loadCompletedStories();
+      _recentIds = _storage.loadRecentStories();
+      _progressMap = _storage.loadReadingProgress();
+    }
+  }
+
+  final StorageService? _storage;
+
+  String _languageCode = 'en';
+  ThemeMode _themeMode = ThemeMode.system;
+  double _fontScale = AppConstants.defaultFontScale;
+  Set<String> _bookmarks = {};
+  Set<String> _completedIds = {};
+  List<String> _recentIds = [];
+  Map<String, ReadingProgress> _progressMap = {};
+
+  // Navigation & filter state
+  int _selectedTabIndex = 0;
+  String _searchQuery = '';
+  StoryCategory? _selectedCategory;
+  String _filterLanguageCode = 'all';
+
+  // Getters
+  String get languageCode => _languageCode;
+  AppLanguage get activeLanguage => AppLanguage.byCode(_languageCode);
+  AppStrings get strings => AppStrings.of(_languageCode);
+  ThemeMode get themeMode => _themeMode;
+  double get fontScale => _fontScale;
+  Set<String> get bookmarks => Set.unmodifiable(_bookmarks);
+  Set<String> get completedIds => Set.unmodifiable(_completedIds);
+  List<String> get recentIds => List.unmodifiable(_recentIds);
+  int get selectedTabIndex => _selectedTabIndex;
+  String get searchQuery => _searchQuery;
+  StoryCategory? get selectedCategory => _selectedCategory;
+  String get filterLanguageCode => _filterLanguageCode;
+
+  List<Story> get allStories => StoriesData.all;
+  List<Story> get featuredStories => StoriesData.featured;
+
+  List<Story> get bookmarkedStories =>
+      allStories.where((s) => _bookmarks.contains(s.id)).toList(growable: false);
+
+  List<Story> get completedStories =>
+      allStories.where((s) => _completedIds.contains(s.id)).toList(growable: false);
+
+  Story? get continueReadingStory {
+    for (final id in _recentIds) {
+      final story = StoriesData.findById(id);
+      if (story != null) return story;
+    }
+    return featuredStories.isNotEmpty ? featuredStories.first : null;
+  }
+
+  List<Story> get filteredStories {
+    final query = _searchQuery.trim().toLowerCase();
+    return allStories.where((story) {
+      if (_selectedCategory != null && story.category != _selectedCategory) {
+        return false;
+      }
+      if (_filterLanguageCode != 'all' &&
+          !story.supportsLanguage(_filterLanguageCode)) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final localizedTitle = story.displayTitle(_languageCode).toLowerCase();
+      return story.title.toLowerCase().contains(query) ||
+          localizedTitle.contains(query) ||
+          story.subtitle.toLowerCase().contains(query) ||
+          story.region.toLowerCase().contains(query) ||
+          story.state.toLowerCase().contains(query) ||
+          story.category.label.toLowerCase().contains(query) ||
+          story.moral.toLowerCase().contains(query) ||
+          story.tags.any((tag) => tag.toLowerCase().contains(query));
+    }).toList(growable: false);
+  }
+
+  bool isBookmarked(String storyId) => _bookmarks.contains(storyId);
+
+  bool isCompleted(String storyId) => _completedIds.contains(storyId);
+
+  double progressFor(String storyId) {
+    if (_completedIds.contains(storyId)) return 1.0;
+    return _progressMap[storyId]?.fraction ?? 0.0;
+  }
+
+  void setSelectedTab(int index) {
+    if (_selectedTabIndex == index) return;
+    _selectedTabIndex = index;
+    notifyListeners();
+  }
+
+  void browseByLanguage(String code) {
+    _filterLanguageCode = code;
+    _selectedTabIndex = 1;
+    notifyListeners();
+  }
+
+  void setFilterLanguage(String code) {
+    if (_filterLanguageCode == code) return;
+    _filterLanguageCode = code;
+    notifyListeners();
+  }
+
+  void setCategory(StoryCategory? category) {
+    if (_selectedCategory == category) return;
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _searchQuery = '';
+    _selectedCategory = null;
+    _filterLanguageCode = 'all';
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String code) async {
+    if (_languageCode == code) return;
+    _languageCode = code;
+    notifyListeners();
+    await _storage?.saveLanguageCode(code);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _storage?.saveThemeMode(mode);
+  }
+
+  Future<void> setFontScale(double scale) async {
+    final clamped =
+        scale.clamp(AppConstants.minFontScale, AppConstants.maxFontScale);
+    if ((_fontScale - clamped).abs() < 0.001) return;
+    _fontScale = clamped;
+    notifyListeners();
+    await _storage?.saveFontScale(clamped);
+  }
+
+  Future<void> toggleBookmark(String storyId) async {
+    if (_bookmarks.contains(storyId)) {
+      _bookmarks.remove(storyId);
+    } else {
+      _bookmarks.add(storyId);
+    }
+    notifyListeners();
+    await _storage?.saveBookmarks(_bookmarks);
+  }
+
+  Future<void> toggleCompleted(String storyId) async {
+    if (_completedIds.contains(storyId)) {
+      _completedIds.remove(storyId);
+    } else {
+      _completedIds.add(storyId);
+      _progressMap[storyId] = ReadingProgress(
+        storyId: storyId,
+        fraction: 1.0,
+        completed: true,
+        updatedAt: DateTime.now(),
+      );
+    }
+    notifyListeners();
+    await _storage?.saveCompletedStories(_completedIds);
+    await _storage?.saveReadingProgress(_progressMap);
+  }
+
+  Future<void> markOpened(String storyId) async {
+    _recentIds.remove(storyId);
+    _recentIds.insert(0, storyId);
+    if (_recentIds.length > 10) {
+      _recentIds = _recentIds.sublist(0, 10);
+    }
+    final existing = _progressMap[storyId];
+    if (existing == null) {
+      _progressMap[storyId] = ReadingProgress(
+        storyId: storyId,
+        fraction: 0.15,
+        completed: _completedIds.contains(storyId),
+        updatedAt: DateTime.now(),
+      );
+    }
+    notifyListeners();
+    await _storage?.saveRecentStories(_recentIds);
+    await _storage?.saveReadingProgress(_progressMap);
+  }
+
+  Future<void> updateReadingProgress(String storyId, double fraction) async {
+    final clamped = fraction.clamp(0.0, 1.0);
+    final existing = _progressMap[storyId];
+    final previous = existing?.fraction ?? 0.0;
+    if (clamped <= previous && clamped < 0.99) return;
+    _progressMap[storyId] = ReadingProgress(
+      storyId: storyId,
+      fraction: clamped,
+      completed: _completedIds.contains(storyId) || clamped >= 0.98,
+      updatedAt: DateTime.now(),
+    );
+    if (clamped >= 0.98) {
+      _completedIds.add(storyId);
+    }
+    notifyListeners();
+    await _storage?.saveReadingProgress(_progressMap);
+    await _storage?.saveCompletedStories(_completedIds);
+  }
+
+  Future<void> resetReadingData() async {
+    _bookmarks.clear();
+    _completedIds.clear();
+    _recentIds.clear();
+    _progressMap.clear();
+    notifyListeners();
+    await _storage?.clearReadingData();
+  }
+}
