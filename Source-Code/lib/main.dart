@@ -9,8 +9,10 @@ import 'services/storage_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final storage = StorageService(prefs);
+  await storage.ensureSchema();
   final appState = AppState(
-    storage: StorageService(prefs),
+    storage: storage,
     auth: AuthService(prefs),
   );
   runApp(KadhoraApp(state: appState));

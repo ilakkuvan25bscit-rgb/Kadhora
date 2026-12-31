@@ -17,6 +17,8 @@ abstract final class AppConstants {
   static const String keyRememberSession = 'kadhora_remember_session';
   static const String keyQuizResults = 'kadhora_quiz_results';
   static const String keyLastSyncedAt = 'kadhora_last_synced_at';
+  static const String keyStorageSchemaVersion = 'kadhora_storage_schema_version';
+  static const int storageSchemaVersion = 1;
 
   // Reader typography bounds
   static const double minFontScale = 0.85;
