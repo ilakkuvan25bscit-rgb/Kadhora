@@ -207,6 +207,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final bodySize = 17.0 * state.fontScale;
     final displayProgress = isCompleted ? 1.0 : _liveProgress.clamp(0.0, 1.0);
     final related = _relatedStories(story);
+    final quizBest = state.quizResultFor(story.id);
 
     return Scaffold(
       appBar: AppBar(
@@ -257,273 +258,390 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
           ),
         ),
       ),
-      body: ListView(
-        controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: isDark ? null : KadhoraColors.cardShadow,
-            ),
-            child: StoryArtworkBanner(
-              story: story,
-              height: 204,
-              borderRadius: BorderRadius.circular(24),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Heritage metadata tags
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 48),
             children: [
-              _MetaBadge(
-                icon: Icons.location_on_outlined,
-                label: '${story.state}, ${story.region}',
+              // Framed editorial illustration with subtle caption bar
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark ? null : KadhoraColors.cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StoryArtworkBanner(
+                      story: story,
+                      height: 212,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(23),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_stories_rounded,
+                            size: 13,
+                            color: KadhoraColors.terracottaOchre,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${story.state}, ${story.region}  ·  ${story.category.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            story.originEra,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: KadhoraColors.terracottaOchre,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              _MetaBadge(
-                icon: Icons.schedule_outlined,
-                label: Formatters.readingTime(story.readingTimeMinutes),
-              ),
-              _MetaBadge(
-                icon: Icons.translate_rounded,
-                label: originLang.nativeName,
-              ),
-              _MetaBadge(label: story.originEra),
-              _MetaBadge(
-                icon: Icons.offline_pin_outlined,
-                label: strings.availableOffline,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
-          // Language switcher when native script localizations exist
-          if (story.localizations.isNotEmpty) ...[
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+              // Heritage metadata tags
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  ChoiceChip(
-                    label: const Text('English'),
-                    selected: _activeLanguageCode == 'en',
-                    onSelected: (_) =>
-                        setState(() => _activeLanguageCode = 'en'),
+                  _MetaBadge(
+                    icon: Icons.schedule_outlined,
+                    label: Formatters.readingTime(story.readingTimeMinutes),
                   ),
-                  const SizedBox(width: 8),
-                  for (final code in story.localizations.keys) ...[
-                    ChoiceChip(
-                      label: Text(AppLanguage.byCode(code).nativeName),
-                      selected: _activeLanguageCode == code,
-                      onSelected: (_) =>
-                          setState(() => _activeLanguageCode = code),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
+                  _MetaBadge(
+                    icon: Icons.translate_rounded,
+                    label: originLang.nativeName,
+                  ),
+                  _MetaBadge(
+                    icon: Icons.offline_pin_outlined,
+                    label: strings.availableOffline,
+                  ),
+                  _MetaBadge(
+                    icon: Icons.text_fields_rounded,
+                    label: '${(state.fontScale * 100).round()}%',
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 16),
 
-          Text(
-            story.displayTitle(_activeLanguageCode),
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontSize: 25,
-              height: 1.24,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            story.displaySubtitle(_activeLanguageCode),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: muted,
-              fontWeight: FontWeight.w500,
-              fontSize: 15.5,
-              height: 1.4,
-            ),
-          ),
-          const KadhoraOrnamentDivider(
-            padding: EdgeInsets.symmetric(vertical: 20),
-          ),
-
-          // Story body inside a warm editorial reading card
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: borderColor),
-              boxShadow: isDark ? null : KadhoraColors.softShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final paragraph in story.paragraphs) ...[
-                  Text(
-                    paragraph,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontSize: bodySize,
-                      height: 1.78,
-                    ),
+              // Language switcher when native script localizations exist
+              if (story.localizations.isNotEmpty) ...[
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('English'),
+                        selected: _activeLanguageCode == 'en',
+                        onSelected: (_) =>
+                            setState(() => _activeLanguageCode = 'en'),
+                      ),
+                      const SizedBox(width: 8),
+                      for (final code in story.localizations.keys) ...[
+                        ChoiceChip(
+                          label: Text(AppLanguage.byCode(code).nativeName),
+                          selected: _activeLanguageCode == code,
+                          onSelected: (_) =>
+                              setState(() => _activeLanguageCode = code),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                ],
+                ),
+                const SizedBox(height: 16),
               ],
-            ),
-          ),
-          const SizedBox(height: 18),
 
-          // Moral callout card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: parchment,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: KadhoraColors.marigoldGold.withValues(alpha: 0.65),
-                width: 1.2,
+              Text(
+                story.displayTitle(_activeLanguageCode),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 26,
+                  height: 1.24,
+                ),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(height: 8),
+              Text(
+                story.displaySubtitle(_activeLanguageCode),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: muted,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 15.5,
+                  height: 1.44,
+                ),
+              ),
+              const KadhoraOrnamentDivider(
+                padding: EdgeInsets.symmetric(vertical: 20),
+              ),
+
+              // Story body inside a warm editorial reading card with drop-cap opening
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark ? null : KadhoraColors.softShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.auto_awesome_rounded,
-                        color: primaryAccent, size: 19),
-                    const SizedBox(width: 8),
+                    for (var i = 0; i < story.paragraphs.length; i++) ...[
+                      if (i == 0 && story.paragraphs[i].length > 1)
+                        _DropCapParagraph(
+                          text: story.paragraphs[i],
+                          fontSize: bodySize,
+                          accentColor: primaryAccent,
+                          parchmentColor: parchment,
+                          borderColor: borderColor,
+                        )
+                      else
+                        Text(
+                          story.paragraphs[i],
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontSize: bodySize,
+                            height: 1.8,
+                          ),
+                        ),
+                      const SizedBox(height: 18),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Moral callout card
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: parchment,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: KadhoraColors.marigoldGold.withValues(alpha: 0.65),
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.auto_awesome_rounded,
+                            color: primaryAccent, size: 19),
+                        const SizedBox(width: 8),
+                        Text(
+                          strings.moralTitle,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: primaryAccent,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     Text(
-                      strings.moralTitle,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: primaryAccent,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
+                      story.displayMoral(_activeLanguageCode),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: bodySize * 0.96,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w600,
+                        height: 1.52,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  story.displayMoral(_activeLanguageCode),
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontSize: bodySize * 0.96,
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w600,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
+              ),
+              const SizedBox(height: 14),
 
-          // Cultural heritage note card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              // Cultural heritage note card
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.temple_hindu_outlined,
-                      color: KadhoraColors.terracottaOchre,
-                      size: 19,
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.temple_hindu_outlined,
+                          color: KadhoraColors.terracottaOchre,
+                          size: 19,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          strings.culturalNoteTitle,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: KadhoraColors.terracottaOchre,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 10),
                     Text(
-                      strings.culturalNoteTitle,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: KadhoraColors.terracottaOchre,
-                        fontWeight: FontWeight.w800,
+                      story.culturalNote,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: muted,
+                        height: 1.6,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  story.culturalNote,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: muted,
-                    height: 1.58,
-                  ),
+              ),
+              const SizedBox(height: 22),
+
+              FilledButton.icon(
+                onPressed: () => state.toggleCompleted(story.id),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          FilledButton.icon(
-            onPressed: () => state.toggleCompleted(story.id),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 15),
-            ),
-            icon: Icon(
-              isCompleted
-                  ? Icons.check_circle_rounded
-                  : Icons.check_circle_outline_rounded,
-            ),
-            label: Text(
-              isCompleted ? strings.completedLabel : strings.markCompleted,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => QuizScreen(story: story),
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              side: BorderSide(
-                color: primaryAccent.withValues(alpha: 0.7),
-              ),
-              foregroundColor: primaryAccent,
-            ),
-            icon: const Icon(Icons.quiz_outlined),
-            label: Text(
-              state.quizResultFor(story.id) == null
-                  ? 'Take story quiz (3 questions)'
-                  : 'Retake quiz (Best: ${state.quizResultFor(story.id)!.bestScore}/${state.quizResultFor(story.id)!.totalQuestions})',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-
-          if (related.isNotEmpty) ...[
-            const KadhoraOrnamentDivider(
-              padding: EdgeInsets.symmetric(vertical: 22),
-            ),
-            SectionHeader(
-              title: strings.relatedStories,
-              padding: const EdgeInsets.only(bottom: 12),
-            ),
-            for (final rel in related) ...[
-              StoryCard(
-                story: rel,
-                languageCode: state.languageCode,
-                isBookmarked: state.isBookmarked(rel.id),
-                isCompleted: state.isCompleted(rel.id),
-                progress: state.progressFor(rel.id),
-                onTap: () => Navigator.of(context)
-                    .pushReplacement(AppRoutes.openStory(rel)),
-                onToggleBookmark: () => state.toggleBookmark(rel.id),
+                icon: Icon(
+                  isCompleted
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                ),
+                label: Text(
+                  isCompleted ? strings.completedLabel : strings.markCompleted,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
               ),
               const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => QuizScreen(story: story),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(
+                    color: primaryAccent.withValues(alpha: 0.7),
+                  ),
+                  foregroundColor: primaryAccent,
+                ),
+                icon: const Icon(Icons.quiz_outlined),
+                label: Text(
+                  quizBest == null
+                      ? 'Take story quiz (3 questions)'
+                      : 'Retake quiz (Best: ${quizBest.bestScore}/${quizBest.totalQuestions})',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+
+              if (related.isNotEmpty) ...[
+                const KadhoraOrnamentDivider(
+                  padding: EdgeInsets.symmetric(vertical: 22),
+                ),
+                SectionHeader(
+                  title: strings.relatedStories,
+                  padding: const EdgeInsets.only(bottom: 12),
+                ),
+                for (final rel in related) ...[
+                  StoryCard(
+                    story: rel,
+                    languageCode: state.languageCode,
+                    isBookmarked: state.isBookmarked(rel.id),
+                    isCompleted: state.isCompleted(rel.id),
+                    progress: state.progressFor(rel.id),
+                    onTap: () => Navigator.of(context)
+                        .pushReplacement(AppRoutes.openStory(rel)),
+                    onToggleBookmark: () => state.toggleBookmark(rel.id),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
             ],
-          ],
-        ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _DropCapParagraph extends StatelessWidget {
+  const _DropCapParagraph({
+    required this.text,
+    required this.fontSize,
+    required this.accentColor,
+    required this.parchmentColor,
+    required this.borderColor,
+  });
+
+  final String text;
+  final double fontSize;
+  final Color accentColor;
+  final Color parchmentColor;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final firstChar = text[0];
+    final rest = text.substring(1);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: fontSize * 2.5,
+          height: fontSize * 2.65,
+          margin: const EdgeInsets.only(right: 12, top: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: parchmentColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: KadhoraColors.marigoldGold.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Text(
+            firstChar,
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: fontSize * 1.75,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+              height: 1.0,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            rest,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontSize: fontSize,
+                  height: 1.8,
+                ),
+          ),
+        ),
+      ],
     );
   }
 }
