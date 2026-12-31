@@ -11,6 +11,7 @@ import 'package:kadhora/models/app_language.dart';
 import 'package:kadhora/models/story.dart';
 import 'package:kadhora/providers/app_state.dart';
 import 'package:kadhora/services/auth_service.dart';
+import 'package:kadhora/services/storage_service.dart';
 import 'package:kadhora/theme/app_theme.dart';
 
 void main() {
@@ -177,6 +178,39 @@ void main() {
       expect(auth.loadActiveSession(), isNotNull);
       await auth.signOut();
       expect(auth.loadActiveSession(), isNull);
+    });
+
+    test('Profile display name update and offline cache sync persist', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final auth = AuthService(prefs);
+      final storage = StorageService(prefs);
+      await auth.signUp(
+        name: 'Kavya Nair',
+        email: 'kavya@kadhora.in',
+        password: 'password123',
+        rememberSession: true,
+      );
+
+      final state = AppState(storage: storage, auth: auth);
+      expect(state.currentUser?.name, 'Kavya Nair');
+      expect(state.bundledIllustrationCount, 13);
+
+      final err = await state.updateDisplayName('Kavya Menon');
+      expect(err, isNull);
+      expect(state.currentUser?.name, 'Kavya Menon');
+      expect(auth.loadActiveSession()?.name, 'Kavya Menon');
+
+      await state.syncOfflineCache();
+      expect(state.lastSyncedAt, isNotNull);
+      expect(storage.loadLastSyncedAt(), isNotNull);
+
+      await state.recordQuizResult(
+        storyId: 'the-clever-rabbit',
+        score: 3,
+        totalQuestions: 3,
+      );
+      expect(state.overallQuizAccuracy, 1.0);
     });
   });
 

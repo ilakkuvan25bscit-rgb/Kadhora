@@ -128,6 +128,19 @@ class StorageService {
     await _prefs.setString(AppConstants.keyQuizResults, jsonEncode(encoded));
   }
 
+  DateTime? loadLastSyncedAt() {
+    final raw = _prefs.getString(AppConstants.keyLastSyncedAt);
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  Future<void> saveLastSyncedAt(DateTime timestamp) async {
+    await _prefs.setString(
+      AppConstants.keyLastSyncedAt,
+      timestamp.toIso8601String(),
+    );
+  }
+
   Future<void> clearReadingData() async {
     await _prefs.remove(AppConstants.keyBookmarks);
     await _prefs.remove(AppConstants.keyCompletedStories);

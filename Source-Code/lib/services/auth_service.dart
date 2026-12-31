@@ -199,6 +199,38 @@ class AuthService {
     }
   }
 
+  Future<AuthUser> updateDisplayName({
+    required AuthUser currentUser,
+    required String newName,
+  }) async {
+    final nameErr = validateName(newName);
+    if (nameErr != null) throw AuthException(nameErr);
+
+    final trimmed = newName.trim();
+    final updated = AuthUser(
+      id: currentUser.id,
+      name: trimmed,
+      email: currentUser.email,
+      createdAt: currentUser.createdAt,
+    );
+
+    final accounts = _loadAccounts();
+    final existing = accounts[currentUser.email];
+    if (existing != null) {
+      existing['name'] = trimmed;
+      accounts[currentUser.email] = existing;
+      await _saveAccounts(accounts);
+    }
+
+    if (loadRememberSession()) {
+      await _prefs.setString(
+        AppConstants.keyActiveUser,
+        jsonEncode(updated.toJson()),
+      );
+    }
+    return updated;
+  }
+
   Future<void> signOut() async {
     await _prefs.remove(AppConstants.keyActiveUser);
   }

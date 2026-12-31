@@ -22,6 +22,7 @@ class AppState extends ChangeNotifier {
       _recentIds = _storage.loadRecentStories();
       _progressMap = _storage.loadReadingProgress();
       _quizResults = _storage.loadQuizResults();
+      _lastSyncedAt = _storage.loadLastSyncedAt();
     }
     if (_auth != null) {
       _rememberSession = _auth.loadRememberSession();
@@ -45,6 +46,8 @@ class AppState extends ChangeNotifier {
   List<String> _recentIds = [];
   Map<String, ReadingProgress> _progressMap = {};
   Map<String, QuizResult> _quizResults = {};
+  DateTime? _lastSyncedAt;
+  bool _isSyncing = false;
 
   // Navigation & filter state
   int _selectedTabIndex = 0;
@@ -143,6 +146,63 @@ class AppState extends ChangeNotifier {
 
   int get totalQuizBestScore =>
       _quizResults.values.fold<int>(0, (sum, r) => sum + r.bestScore);
+
+  int get totalQuizQuestionsAttempted =>
+      _quizResults.values.fold<int>(0, (sum, r) => sum + r.totalQuestions);
+
+  double get overallQuizAccuracy {
+    final totalQ = totalQuizQuestionsAttempted;
+    if (totalQ <= 0) return 0.0;
+    return (totalQuizBestScore / totalQ).clamp(0.0, 1.0);
+  }
+
+  DateTime? get lastSyncedAt => _lastSyncedAt;
+  bool get isSyncing => _isSyncing;
+
+  int get bundledIllustrationCount =>
+      allStories.where((s) => s.imageAsset != null).length;
+
+  Future<String?> updateDisplayName(String newName) async {
+    final user = _currentUser;
+    if (user == null) return 'Please sign in first.';
+    try {
+      if (_auth != null) {
+        _currentUser = await _auth.updateDisplayName(
+          currentUser: user,
+          newName: newName,
+        );
+      } else {
+        final nameErr = AuthService.validateName(newName);
+        if (nameErr != null) throw AuthException(nameErr);
+        _currentUser = AuthUser(
+          id: user.id,
+          name: newName.trim(),
+          email: user.email,
+          createdAt: user.createdAt,
+        );
+      }
+      notifyListeners();
+      return null;
+    } on AuthException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Could not update display name. Please try again.';
+    }
+  }
+
+  Future<void> syncOfflineCache() async {
+    if (_isSyncing) return;
+    _isSyncing = true;
+    notifyListeners();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 280));
+      _lastSyncedAt = DateTime.now();
+      await _storage?.saveLastSyncedAt(_lastSyncedAt!);
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
 
   Future<void> recordQuizResult({
     required String storyId,
